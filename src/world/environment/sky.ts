@@ -3,7 +3,7 @@ import type { Air } from '../../lighting/atmosphere';
 
 const VS = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }';
 const FS = /* glsl */ `
-varying vec3 vD; uniform vec3 zen,hor,sunC,dir; uniform float cloud,night,time,sunVis,grey; uniform sampler2D noise;
+varying vec3 vD; uniform vec3 zen,hor,sunC,dir; uniform vec4 gnd; uniform float cloud,night,time,sunVis,grey; uniform sampler2D noise;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){
   vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(hor,zen,1.-pow(1.-y,3.4)); float s=max(dot(d,dir),0.);
@@ -18,7 +18,7 @@ void main(){
     float lit=clamp(.62+(n-n2)*3.4,.0,1.); vec3 cc=mix(mix(zen,hor,.6)*.72,hor*.5+sunC*.62*(1.-night*.94)*(.35+.65*sunVis),lit); cc=mix(cc,hor*(.62+.4*lit),grey); cc+=sunC*pow(s,10.)*.3*sunVis*(1.-night);
     c=mix(c,cc,cv*.93);
   }
-  c=mix(c,hor,smoothstep(.03,-.02,d.y));
+  c=mix(c,mix(hor,gnd.rgb,gnd.a),smoothstep(.03,-.02,d.y));
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -26,7 +26,7 @@ void main(){
 
 export class Sky {
   readonly mesh: THREE.Mesh;
-  readonly u = { zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3() }, cloud: { value: 0 }, night: { value: 0 }, time: { value: 0 }, sunVis: { value: 1 }, grey: { value: 0 }, noise: { value: null as THREE.Texture | null } };
+  readonly u = { zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, dir: { value: new THREE.Vector3() }, cloud: { value: 0 }, night: { value: 0 }, time: { value: 0 }, sunVis: { value: 1 }, grey: { value: 0 }, /** Sunlit ground below the horizon, for the light map only. */ gnd: { value: new THREE.Vector4() }, noise: { value: null as THREE.Texture | null } };
   constructor(noise: THREE.Texture) {
     this.u.noise.value = noise;
     this.mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(10, 4), new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false, depthTest: true }));

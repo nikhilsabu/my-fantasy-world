@@ -69,6 +69,8 @@ export class ChunkManager {
     for (const { u } of near.slice(0, 3 - this.jobs.size)) { const id = nextJob++; u.pending = u.want; this.jobs.set(id, u.key); this.worker.postMessage({ type: 'build', key: u.key, lod: u.want, id }); }
   }
 
+  /** True when nothing new is waiting to be shown. */
+  get settled(): boolean { return this.inbox.length === 0; }
   /** Units still waiting to reach the detail they should have. */
   get queue(): number { return this.units.filter((u) => u.want !== -1 && u.want !== u.lod).length; }
   get loaded(): number { return this.units.filter((u) => u.group).length; }

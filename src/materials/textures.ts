@@ -8,7 +8,7 @@ import { ATLAS, SIGN_IDS, SIGNS, type Sign } from '../config/signs';
 import { fbm, noise2 } from '../utils/noise';
 import { Rng } from '../utils/rng';
 
-/** All textures are generated at start-up, so there are no image downloads and no licences to track. */
+/** Signs, noise and leaves, generated at start-up. The photographed surfaces are in surfaces.ts. */
 const FONT = '"Anek Malayalam", "Anek Devanagari", sans-serif';
 
 /** Tiling noise. r: soft, g: medium, b: fine grain, a: blotches. */

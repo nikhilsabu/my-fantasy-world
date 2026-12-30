@@ -1,66 +1,69 @@
 import * as THREE from 'three';
-import { Rng } from '../utils/rng';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import albedo1k from '../assets/textures/albedo-1024.ktx2?url';
+import albedoHalf from '../assets/textures/albedo-512.ktx2?url';
+import relief from '../assets/textures/relief-512.ktx2?url';
+import { SURFACES } from './surfaceData';
 
-/**
- * Surface detail for the shaders: one 256 px layer per material, made at
- * start-up. rg holds the surface normal, b albedo variation, a roughness.
- */
-export const LAYERS = ['asphalt', 'concrete', 'plaster', 'brick', 'laterite', 'stone', 'wood', 'grass', 'soil', 'rust', 'terracotta', 'bark'] as const;
-export type Layer = (typeof LAYERS)[number];
-/** Metres covered by one repeat of each layer. */
-export const REPEAT: Record<Layer, number> = { asphalt: 1.3, concrete: 3.6, plaster: 3.2, brick: 1.84, laterite: 2.6, stone: 2.4, wood: 1.4, grass: 1.8, soil: 1.9, rust: 2.2, terracotta: 1.96, bark: 1.2 };
-const N = 256;
+export type Surface = (typeof SURFACES)[number]['name'];
+export interface SurfaceMaps { albedo: THREE.CompressedArrayTexture; relief: THREE.CompressedArrayTexture }
 
-/** Tiling value noise with a chosen number of cells across the layer. */
-function field(rng: Rng, cells: number, cellsY = cells): (x: number, y: number) => number {
-  const g = Float32Array.from({ length: cells * cellsY }, () => rng.next());
-  return (x, y) => {
-    const fx = (x / N) * cells, fy = (y / N) * cellsY, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v);
-    const q = (a: number, b: number) => g[(((b % cellsY) + cellsY) % cellsY) * cells + (((a % cells) + cells) % cells)]!;
-    return (q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t;
+const urls = { 512: albedoHalf, 1024: albedo1k };
+let size: 512 | 1024 | 0 = 0, maps: Promise<SurfaceMaps> | null = null;
+
+/** Photographed surfaces, one array layer each. Only one colour size is kept in memory. */
+export function loadSurfaces(gl: THREE.WebGLRenderer, want: 512 | 1024): Promise<SurfaceMaps> {
+  if (maps && size === want) return maps;
+  const old = maps; size = want;
+  const loader = new KTX2Loader().detectSupport(gl), get = async (url: string) => {
+    const t = (await loader.loadAsync(url)) as THREE.CompressedArrayTexture;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = want === 512 ? 4 : 8; t.needsUpdate = true;
+    return t;
   };
-}
-/** Distance to the nearest of a set of wrapped points: gravel, chips and pits. */
-function cells(rng: Rng, n: number): (x: number, y: number) => [number, number] {
-  const s = N / n, px = Float32Array.from({ length: n * n }, () => rng.next()), py = Float32Array.from({ length: n * n }, () => rng.next());
-  return (x, y) => { const i = Math.floor(x / s), j = Math.floor(y / s); let d = 9, id = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const k = (((j + b) % n + n) % n) * n + (((i + a) % n) + n) % n, e = Math.hypot(i + a + px[k]! - x / s, j + b + py[k]! - y / s); if (e < d) { d = e; id = k; } } return [d, px[id]!]; };
-}
-/** Courses of blocks: returns mortar distance (0 in the joint) and a per-block value. */
-function blocks(rng: Rng, cols: number, rows: number, joint: number, wobble = 0): (x: number, y: number) => [number, number] {
-  const v = Float32Array.from({ length: cols * rows }, () => rng.next()), n = field(rng, 24);
-  return (x, y) => { const w = (n(x, y) - 0.5) * wobble, r = Math.floor(((y + w + N) % N) / (N / rows)), X = ((x + w + (r % 2 ? N / cols / 2 : 0)) % N + N) % N, c = Math.floor(X / (N / cols)), dx = Math.min(X % (N / cols), N / cols - (X % (N / cols))), ym = ((y + w + N) % N) % (N / rows), dy = Math.min(ym, N / rows - ym); return [Math.min(1, Math.min(dx, dy) / joint), v[r * cols + c]!]; };
+  const next = (async () => {
+    const [albedo, r] = await Promise.all([get(urls[want]), old ? old.then((o) => o.relief, () => get(relief)) : get(relief)]);
+    r.anisotropy = albedo.anisotropy; loader.dispose(); void old?.then((o) => o.albedo.dispose(), () => { /* it never loaded */ });
+    return { albedo, relief: r };
+  })();
+  // A failed download may be tried again when the setting changes.
+  next.catch(() => { if (maps === next) { maps = null; size = 0; } });
+  return (maps = next);
 }
 
-const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-type Texel = [height: number, albedo: number, rough: number];
-
-function layer(kind: Layer, rng: Rng): (x: number, y: number) => Texel {
-  const a = field(rng, 4), b = field(rng, 11), c = field(rng, 37), d = field(rng, 90);
-  const soft = (x: number, y: number) => a(x, y) * 0.5 + b(x, y) * 0.32 + c(x, y) * 0.18;
-  switch (kind) {
-    case 'asphalt': { const g = cells(rng, 56), p = cells(rng, 20); return (x, y) => { const [q, id] = g(x, y), chip = smooth(0.75, 0.2, q), pit = smooth(0.22, 0.05, p(x, y)[0]); return [chip * 0.7 - pit * 0.6 + c(x, y) * 0.3, 0.36 + chip * (0.12 + id * 0.28) + soft(x, y) * 0.22 - pit * 0.2, 0.86 - chip * 0.14]; }; }
-    case 'concrete': { const p = cells(rng, 18); return (x, y) => { const pit = smooth(0.16, 0.04, p(x, y)[0]), s = soft(x, y); return [s * 0.5 + d(x, y) * 0.14 - pit * 0.12, 0.36 + s * 0.3 - pit * 0.05, 0.8 + d(x, y) * 0.14]; }; }
-    case 'plaster': return (x, y) => { const s = soft(x, y), crack = smooth(0.005, 0, Math.abs(a(x, y) * 0.6 + b(x, y) * 0.4 - 0.5)) * smooth(0.45, 0.6, a(y, x)); return [s * 0.45 + d(x, y) * 0.22 - crack * 0.06, 0.42 + s * 0.16 + d(x, y) * 0.05 - crack * 0.07, 0.84 + d(x, y) * 0.1]; };
-    case 'brick': { const q = blocks(rng, 8, 24, 1.6, 2); return (x, y) => { const [j, id] = q(x, y), m = smooth(0.3, 1, j); return [m * 0.9 + c(x, y) * 0.25, (0.2 + id * 0.36 + c(x, y) * 0.14) * m + 0.58 * (1 - m), 0.86]; }; }
-    case 'laterite': { const q = blocks(rng, 6, 12, 2.6, 4), p = cells(rng, 34); return (x, y) => { const [j, id] = q(x, y), m = smooth(0.2, 1, j), pit = smooth(0.42, 0.12, p(x, y)[0]); return [m * 0.7 - pit * 0.6 * m, (0.3 + id * 0.24 + c(x, y) * 0.2 - pit * 0.22) * m + 0.16 * (1 - m), 0.94]; }; }
-    case 'stone': { const q = blocks(rng, 4, 8, 2, 1.4); return (x, y) => { const [j, id] = q(x, y), m = smooth(0.15, 1, j); return [m * 0.7 + c(x, y) * 0.16 + d(x, y) * 0.12, (0.32 + id * 0.26 + b(x, y) * 0.12) * m + 0.16 * (1 - m), 0.72 + d(x, y) * 0.16]; }; }
-    case 'wood': { const g = field(rng, 60, 4), k = field(rng, 5, 2); return (x, y) => { const plank = Math.floor(x / 42.7), e = Math.min(x % 42.7, 42.7 - (x % 42.7)), j = smooth(0, 1.6, e), gr = g(x + k(x, y) * 26, y); return [j * 0.7 + gr * 0.3, (0.24 + gr * 0.36 + ((plank * 37) % 7) * 0.025) * j, 0.62 + gr * 0.2]; }; }
-    case 'grass': { const g = field(rng, 100, 40), h = field(rng, 64, 128); return (x, y) => { const q = g(x, y) * 0.55 + h(x, y) * 0.45; return [q, 0.2 + q * 0.48 + b(x, y) * 0.16, 0.95]; }; }
-    case 'soil': { const g = cells(rng, 30); return (x, y) => { const st = smooth(0.34, 0.1, g(x, y)[0]) * smooth(0.55, 0.75, g(x, y)[1]); return [soft(x, y) * 0.6 + st * 0.7 + d(x, y) * 0.16, 0.32 + soft(x, y) * 0.3 + st * 0.12 + d(x, y) * 0.08, 0.94]; }; }
-    case 'rust': return (x, y) => { const s = soft(x, y), r = smooth(0.42, 0.62, s); return [d(x, y) * 0.3 * r + r * 0.3, 0.52 - r * 0.24 + d(x, y) * 0.1, 0.44 + r * 0.44]; };
-    case 'terracotta': return (x, y) => { const s = soft(x, y); return [s * 0.4 + d(x, y) * 0.2, 0.34 + s * 0.3 + d(x, y) * 0.08, 0.82]; };
-    case 'bark': { const g = field(rng, 40, 8); return (x, y) => { const q = g(x, y); return [q * 0.9 + d(x, y) * 0.2, 0.2 + q * 0.5, 0.93]; }; }
-  }
+const f = (n: number) => n.toFixed(4), n = SURFACES.length;
+/**
+ * Shader side. `detail` lays a photographed surface over the colour c, which is
+ * the paint of the object: vary sets how much of the photograph's light and dark
+ * shows, hue how much of its own colour. p is in metres, T and B span the surface.
+ * It also tilts cNor, sets cRough and leaves the relief height in cH.
+ */
+export const SURFACE_GLSL = /* glsl */ `
+uniform mediump sampler2DArray uAlb; uniform mediump sampler2DArray uSurf;
+${SURFACES.map((s, i) => `const int L_${s.name}=${i};`).join('')}
+const float REP[${n}]=float[${n}](${SURFACES.map((s) => f(1 / s.metres)).join(',')});
+const vec3 MEAN[${n}]=vec3[${n}](${SURFACES.map((s) => `vec3(${s.mean.map(f).join(',')})`).join(',')});
+float cH=.5; float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+void lay(inout vec3 c,int l,vec4 a,vec4 r,vec3 T,vec3 B,float bump,float vary,float hue){
+  vec2 n=(r.xy*2.-1.)*bump; cNor+=T*n.x+B*n.y; cH=r.w; cRough=r.z;
+  c=mix(c*mix(1.,lum(a.rgb)/lum(MEAN[l]),vary),a.rgb,hue);
 }
-
-export function surfaceArray(): THREE.DataArrayTexture {
-  const data = new Uint8Array(N * N * 4 * LAYERS.length), h = new Float32Array(N * N);
-  LAYERS.forEach((kind, l) => {
-    const f = layer(kind, new Rng(9000 + l * 37)), o = l * N * N * 4;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = f(x, y), k = y * N + x; h[k] = t[0]; data[o + k * 4 + 2] = Math.max(0, Math.min(255, t[1] * 255)); data[o + k * 4 + 3] = Math.max(0, Math.min(255, t[2] * 255)); }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = o + (y * N + x) * 4, X = (h[y * N + ((x + 1) % N)]! - h[y * N + ((x + N - 1) % N)]!), Y = (h[((y + 1) % N) * N + x]! - h[((y + N - 1) % N) * N + x]!); data[k] = Math.max(0, Math.min(255, 128 - X * 200)); data[k + 1] = Math.max(0, Math.min(255, 128 - Y * 200)); }
-  });
-  const t = new THREE.DataArrayTexture(data, N, N, LAYERS.length);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
-  return t;
+void detail(inout vec3 c,int l,vec2 p,vec3 T,vec3 B,float bump,float vary,float hue){
+  vec3 u=vec3(vec2(p.x,-p.y)*REP[l],float(l)); lay(c,l,texture(uAlb,u),texture(uSurf,u),T,B,bump,vary,hue);
 }
+/** For large areas: two shifted copies mixed by noise, so the repeat does not show. */
+void spread(inout vec3 c,int l,vec2 p,vec3 T,vec3 B,float bump,float vary,float hue,float mixer){
+#ifdef SIMPLE
+  detail(c,l,p,T,B,bump,vary,hue);
+#else
+  vec3 u=vec3(vec2(p.x,-p.y)*REP[l],float(l)),v=vec3(vec2(-u.y,u.x)*.83+vec2(.37,.61),u.z); vec4 a0=texture(uAlb,u),r0=texture(uSurf,u),a1=texture(uAlb,v),r1=texture(uSurf,v); r1.xy=vec2(r1.y,1.-r1.x);
+  float k=smoothstep(.35,.65,mixer+(r1.w-r0.w)*.3); lay(c,l,mix(a0,a1,k),mix(r0,r1,k),T,B,bump,vary,hue);
+#endif
+}
+/** A cover, stain or scatter of leaves placed on top. Returns how much of the surface it hides. */
+float decal(inout vec3 c,int l,vec2 u,vec3 T,vec3 B,float bump,float k){
+  vec3 q=vec3(u,float(l)); vec4 a=texture(uAlb,q); float o=a.a*k; if(o<.02)return 0.; vec4 r=texture(uSurf,q); c=mix(c,a.rgb,o); cNor=mix(cNor,(T*(r.x*2.-1.)+B*(r.y*2.-1.))*bump,o); cRough=mix(cRough,r.z,o); return o;
+}
+/** Fallen leaves. amount 0..1 is the share of them that lies here. */
+void litter(inout vec3 c,vec2 p,vec3 T,vec3 B,float amount,float k){
+  vec3 q=vec3(p*REP[L_leaves],float(L_leaves)); vec4 a=texture(uAlb,q); float o=smoothstep(.3,.6,a.a)*k; if(o<.02)return; float id=texture(uSurf,q).w; o*=1.-smoothstep(amount-.02,amount+.02,id); c=mix(c,a.rgb,o); cRough=mix(cRough,.7,o);
+}`;

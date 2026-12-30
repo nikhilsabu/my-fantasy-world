@@ -1,6 +1,6 @@
 # Nila City
 
-A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you can walk, fly and drone through. Everything, from the river to the shop signs, is generated in code from one seed.
+A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you can walk, fly and drone through. The city, from the river to the shop signs, is generated in code from one seed. Its surfaces use CC0 photographs from Poly Haven and ambientCG.
 
 Phases 1 and 2 of 12 are built: the explorable city, and its roads and architecture. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what works and what does not yet.
 
@@ -39,7 +39,7 @@ npm run preview    # serve the production build
 | G | Go to a district or landmark |
 | T / R | Change time / weather |
 | P | Show or hide the performance panel |
-| Esc | Pause and graphics settings |
+| Esc | Pause and graphics settings: Low, Medium, High, Cinematic |
 
 In the development server only, B shows the debug view and 1 to 5 switch its layers: road boundaries, building footprints, collision boxes, district boundaries and traffic lanes.
 
@@ -51,7 +51,7 @@ npm run build
 npm run verify               # plays the built game in Chromium (needs Playwright)
 npm run verify:geo           # uses the Muvattupuzha page in Chromium
 npm run preview              # leave running, then in another terminal:
-HEADED=1 npm run measure -- low   # real frame rate on your graphics card: low, medium or high
+HEADED=1 npm run measure -- low   # real frame rate on your graphics card: low, medium, high or cinematic
 ```
 
 ## Documents
