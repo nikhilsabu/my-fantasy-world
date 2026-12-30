@@ -1,14 +1,12 @@
 import { SITES, type Site, type SiteKind } from '../../config/masterplan';
-import type { SignId } from '../../config/signs';
-import type { MeshBuilder } from '../../world/generation/MeshBuilder';
-import type { Rng } from '../../utils/rng';
 import type { PlantLists } from '../../nature/trees';
-import { CONCRETE, LATERITE, parapet, S, sign, TILE, WOOD } from '../kit';
+import { CONCRETE, LATERITE, parapet, S, sign, WOOD } from '../kit';
 import { busStand, railwayStation } from '../../world/districts/station';
 import { airport } from '../../infrastructure/airport/airport';
 import { parkedCar } from '../../infrastructure/props';
-
-export interface SiteCtx { b: MeshBuilder; rng: Rng; lod: 0 | 1 | 2; ground(x: number, z: number): number; plants: PlantLists; glow: number[] }
+import { CIVIC, DRESS } from './landmarks';
+import { civic, wallRing, yard, yardBox, type Local, type SiteCtx } from './layout';
+export type { SiteCtx } from './layout';
 
 const YAW = { s: 0, n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 } as const;
 
@@ -24,34 +22,9 @@ export function buildSite(s: Site, c: SiteCtx): void {
   const at = (x: number, z: number, w: number, d: number, f: () => void) => { const y = gy(x, z, w, d); b.push(x, y, z); b.ground = y; if (w) b.box(0, -4, 0, w, 4.05, d, CONCRETE, S.paint, { faces: 'fbrl' }); f(); b.pop(); b.ground = -1e9; };
   const tree = (kind: keyof PlantLists, x: number, z: number, k: number) => { const X = cx + x * cs + z * sn, Z = cz - x * sn + z * cs; c.plants[kind].push(X, c.ground(X, Z) - 0.1, Z, c.rng.range(0, 6.3), k, c.rng.next()); };
   b.push(cx, 0, cz, yaw);
-  BUILD[s.kind]?.({ ...c, W, D, at, tree, gy });
+  const l: Local = { ...c, W, D, at, tree, gy }; (BUILD[s.kind] ?? CIVIC[s.kind])?.(l); DRESS[s.kind]?.(l);
   b.pop();
 }
-
-interface Local extends SiteCtx { W: number; D: number; at(x: number, z: number, w: number, d: number, f: () => void): void; tree(k: keyof PlantLists, x: number, z: number, s: number): void; gy(x: number, z: number, w?: number, d?: number): number }
-
-/** Tiled-roof civic block with an arcaded veranda, used by schools, offices and stations. */
-function civic(l: Local, w: number, d: number, floors: number, wall: number, id: SignId | null, tiled = true): void {
-  const { b, lod } = l, fh = 3.7, H = 0.5 + floors * fh;
-  b.box(0, 0, 0, w + 1, 0.5, d + 1, 0x8f4a38).solid(0, 0, 0, w, H, d);
-  b.box(0, 0.5, 0, w, H - 0.5, d, wall, S.windows, { faces: 'fbrl', bay: [3.2, fh] });
-  if (tiled) b.hip(0, H, 0, w, d, d * 0.3, 1.1, TILE[floors % TILE.length]!, S.tile, 0.25); else { b.quad([-w / 2, H, d / 2], [w / 2, H, d / 2], [w / 2, H, -d / 2], [-w / 2, H, -d / 2], CONCRETE); parapet(b, H, w, d, wall, 1); }
-  if (lod === 2) return;
-  for (let f = 1; f <= floors; f++) b.box(0, 0.5 + f * fh - 0.25, d / 2 + 1.3, w, 0.22, 2.6, 0xf2ecdc, S.paint, { faces: 'frltu' });
-  const n = Math.round(w / 4.2);
-  for (let i = 0; i <= n; i++) b.box(-w / 2 + 0.25 + (i * (w - 0.5)) / n, 0, d / 2 + 2.4, 0.42, H - 0.2, 0.42, 0xf2ecdc, S.paint, { faces: 'fbrl' });
-  for (let f = 1; f < floors; f++) b.box(0, 0.5 + f * fh, d / 2 + 2.45, w, 0.95, 0.08, 0x7a3a2a, S.stripe, { faces: 'fb' });
-  b.wall(-3.4, 0, d / 2 + 6, 0.7, 4.2, 0.7, wall).wall(3.4, 0, d / 2 + 6, 0.7, 4.2, 0.7, wall).box(0, 4.2, d / 2 + 4.4, 8.6, 0.7, 4.4, 0xf2ecdc, S.paint, { faces: 'fbrltu' });
-  if (id) sign(b, id, 0, 4.95, d / 2 + 6.4, Math.min(12, w * 0.5), Math.min(2.2, w * 0.1));
-}
-function wallRing(l: Local, color: number, h = 1.6): void {
-  const { b, W, D, lod, gy } = l;
-  if (lod === 2) return;
-  const run = (x0: number, z0: number, x1: number, z1: number) => { const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 12)); for (let i = 0; i < n; i++) { const x = x0 + ((x1 - x0) * (i + 0.5)) / n, z = z0 + ((z1 - z0) * (i + 0.5)) / n, lx = Math.abs(x1 - x0) / n || 0.25, lz = Math.abs(z1 - z0) / n || 0.25; const y = gy(x, z, lx, lz); b.push(x, y, z).wall(0, -1.5, 0, lx, h + 1.5, lz, color).pop(); } };
-  const a = W / 2 - 1, d = D / 2 - 1;
-  run(-a, d, -5, d); run(5, d, a, d); run(-a, -d, a, -d); run(-a, -d, -a, d); run(a, -d, a, d);
-}
-const yard = (l: Local, x: number, z: number, w: number, d: number, col = 0x9a958a, t: number = S.paving) => l.at(x, z, 0, 0, () => { const y = l.gy(x, z, w, d) - l.gy(x, z) + 0.05; l.b.box(0, y - 2, 0, w, 2, d, col, t).solid(0, y - 2, 0, w, 2, d); });
 
 const BUILD: Partial<Record<SiteKind, (l: Local) => void>> = {
   park(l) {
@@ -69,7 +42,7 @@ const BUILD: Partial<Record<SiteKind, (l: Local) => void>> = {
       at(px, pz, 0, 0, () => { b.push(0, 0.6, 0); for (const x of [-10, -5]) { b.beam([x, 0, -2], [x, 3, 0], 0.12, 0xc8364a).beam([x, 0, 2], [x, 3, 0], 0.12, 0xc8364a); } b.beam([-10, 3, 0], [-5, 3, 0], 0.12, 0xc8364a); for (const x of [-8.6, -6.4]) b.box(x, 0.6, 0, 0.5, 0.06, 0.3, 0x2a2a2a).beam([x, 0.6, 0], [x, 3, 0.02], 0.04, 0x555555); b.box(5, 0, 0, 1.4, 2.1, 1.4, 0x2f6fa8, S.stripe).quad([4.6, 0.2, 4.6], [5.4, 0.2, 4.6], [5.4, 2.1, 0.7], [4.6, 2.1, 0.7], 0xe8b82e).quad([5.4, 0.18, 4.6], [4.6, 0.18, 4.6], [4.6, 2.08, 0.7], [5.4, 2.08, 0.7], 0xe8b82e).cyl(11, 0, 0, 1.6, 1.6, 0.4, 0x3f8a4a, S.paint, 12); b.pop(); });
       for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283, x = Math.cos(a) * W * 0.4, z = Math.sin(a) * D * 0.375; at(x, z, 0, 0, () => { b.cyl(0, 0, 0, 0.09, 0.06, 3.8, 0x24332c, S.paint, 5, false).box(0, 3.7, 0, 0.4, 0.45, 0.4, 0xffe2b0, S.lamp); b.push(1.6, 0, 0, -a).box(0, 0.4, 0, 0.5, 0.07, 1.8, 0x8a5a34, S.wood).box(0, 0, 0.6, 0.4, 0.4, 0.08, 0x3a3f41).box(0, 0, -0.6, 0.4, 0.4, 0.08, 0x3a3f41).pop(); }); }
       for (let i = 0; i < 46; i++) { const a = rng.range(0, 6.28), r = rng.range(0.19, 0.24); at(Math.cos(a) * W * r, Math.sin(a) * D * r, 0, 0, () => b.cyl(0, -0.2, 0, 0.9, 0.6, 0.65, rng.pick([0xd0405a, 0xe8a82e, 0xf0e8e0, 0xa8408a, 0xe86a2e]), S.leaf, 7)); }
-      at(0, D / 2 - 6, 0, 0, () => { b.wall(-7, -1, 0, 1.6, 7, 1.6, LATERITE).wall(7, -1, 0, 1.6, 7, 1.6, LATERITE); b.hip(0, 6, 0, 17, 2.4, 1.8, 0.7, 0xa4492c, S.tile, 0.7); sign(b, 'park', 0, 4.3, 0.7, 9, 1.7); });
+      at(0, D / 2 - 6, 0, 0, () => { b.wall(-7, -1, 0, 1.6, 7, 1.6, LATERITE).wall(7, -1, 0, 1.6, 7, 1.6, LATERITE); b.hip(0, 6, 0, 17, 2.4, 1.8, 0.7, 0xa4492c, S.tile, 0.7); sign(b, 'park', 0, 3.55, 0.85, 9, 1.6); });
     }
     for (let i = 0; i < 230; i++) { const x = rng.range(-W / 2 + 6, W / 2 - 6), z = rng.range(-D / 2 + 10, D / 2 - 10), r = Math.hypot(x / (W * 0.43), z / (D * 0.41)); if (r < 0.62 || Math.abs(r - 0.98) < 0.13 || (Math.abs(x + W * 0.28) < 22 && Math.abs(z + D * 0.24) < 17)) continue; tree(rng.chance(0.24) ? 'palm' : 'mango', x, z, rng.range(0.7, 1.25)); }
   },
@@ -140,5 +113,4 @@ const BUILD: Partial<Record<SiteKind, (l: Local) => void>> = {
     at(100, 30, 70, 40, () => { b.wall(0, 0, 0, 68, 11, 38, 0x9fb0b4, S.metal, { faces: 'fbrl' }); b.hip(0, 11, 0, 68, 38, 5, 0.6, 0x7a8a8f, S.metal, 1); sign(b, 'harbour', 0, 7, 19.3, 18, 3.4); });
   },
 };
-const yardBox = (b: MeshBuilder, w: number, d: number) => { b.box(0, -1, 0, w, 1.05, d, 0xb7a077, S.paving).solid(0, -1, 0, w, 1.05, d); };
 export { SITES };

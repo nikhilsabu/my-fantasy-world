@@ -126,7 +126,7 @@ export const ARTERIALS: NamedRoad[] = [
   { id: 'padinjare', name: 'Padinjare Lane', cls: 'street', pts: [[-452, 20], [-446, 75], [-455, 125], [-448, 180], [-452, 234]] },
   { id: 'thekkumuri', name: 'Thekkumuri Lane', cls: 'street', pts: [[-346, 20], [-352, 75], [-344, 126], [-352, 180], [-346, 234]] },
   // Riverfront
-  { id: 'puzhayoram', name: 'Puzhayoram Road', cls: 'city', pts: [[-520, 640], [-590, 690], [-660, 775], [-780, 828], [-900, 852], [-985, 850], [-1010, 760], [-1000, 600], [-985, 450], [-980, 332]] },
+  { id: 'puzhayoram', name: 'Puzhayoram Road', cls: 'city', pts: [[-520, 640], [-575, 668], [-618, 735], [-670, 800], [-780, 832], [-900, 852], [-985, 850], [-1010, 760], [-1000, 600], [-985, 450], [-980, 332]] },
   { id: 'kadavu', name: 'Kadavu Road', cls: 'street', pts: [[-640, 1206], [-634, 1130], [-628, 1052]] },
 ];
 
@@ -166,7 +166,7 @@ export const SITES: Site[] = [
   { id: 'college', kind: 'college', name: 'Nila College of Engineering', rect: [-430, -1306, -290, -1190], face: 'n', landmark: true },
   { id: 'vidyalaya', kind: 'privateschool', name: 'Nila Vidyalaya', rect: [-765, -550, -655, -446], face: 's' },
   { id: 'civil', kind: 'office', name: 'Civil Station', rect: [-628, -345, -557, -268], face: 'e' },
-  { id: 'hall', kind: 'hall', name: 'Community Hall', rect: [-632, 250, -557, 314], face: 'e' },
+  { id: 'hall', kind: 'hall', name: 'Community Hall', rect: [-636, 250, -561, 314], face: 'e' },
   { id: 'convention', kind: 'convention', name: 'Nila Convention Centre', rect: [-856, 712, -742, 806], face: 's', landmark: true },
   { id: 'hospital', kind: 'hospital', name: 'Nila Medical College Hospital', rect: [-436, -566, -266, -448], face: 's', landmark: true },
   { id: 'university', kind: 'university', name: 'Nila University', rect: [-150, -1308, 80, -1160], face: 'n', landmark: true },

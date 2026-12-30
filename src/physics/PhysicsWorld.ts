@@ -33,6 +33,8 @@ export class PhysicsWorld {
     this.bodies.set(u.key, b);
   }
   removeUnit(key: string): void { const b = this.bodies.get(key); if (b) { this.world.removeRigidBody(b); this.bodies.delete(key); } }
+  /** Centre, half sizes and heading of every loaded box. Used by the debug view. */
+  eachBox(f: (x: number, y: number, z: number, w: number, h: number, d: number, yaw: number) => void): void { this.world.colliders.forEach((c) => { if (c.shapeType() !== RAPIER.ShapeType.Cuboid) return; const t = c.translation(), r = c.rotation(), e = c.halfExtents(); if (e) f(t.x, t.y, t.z, e.x, e.y, e.z, 2 * Math.atan2(r.y, r.w)); }); }
   has(key: string): boolean { return this.bodies.has(key); }
   get colliderCount(): number { return this.world.colliders.len(); }
   step(dt: number): void { this.world.timestep = Math.min(0.05, Math.max(0.001, dt)); this.world.step(); }

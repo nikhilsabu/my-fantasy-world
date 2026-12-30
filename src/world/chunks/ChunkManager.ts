@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SITES } from '../../config/masterplan';
+import { PROMENADE_RECT } from '../../infrastructure/waterways/promenade';
 import { type QualityPreset, WORLD } from '../../config/world';
 import type { Library } from '../../materials/library';
 import { plantGeometry } from '../../nature/geometry';
@@ -37,6 +38,7 @@ export class ChunkManager {
     this.pool = new InstancePool(lib, q); this.root.add(this.pool.root);
     const n = WORLD.size / WORLD.chunk, add = (key: string, x0: number, z0: number, x1: number, z1: number, reach = 1) => { const u: Unit = { key, x0, z0, x1, z1, lod: -1, want: -1, pending: -1, group: null, reach }; this.units.push(u); this.byKey.set(key, u); };
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * WORLD.chunk - WORLD.half, z = j * WORLD.chunk - WORLD.half; add(`${i},${j}`, x, z, x + WORLD.chunk, z + WORLD.chunk); }
+    add('site:promenade', ...PROMENADE_RECT);
     for (const s of SITES) add(`site:${s.id}`, s.rect[0], s.id === 'station' ? -290 : s.rect[1], s.id === 'station' ? 95 : s.rect[2], s.id === 'station' ? 290 : s.rect[3]);
   }
 
@@ -70,6 +72,13 @@ export class ChunkManager {
   /** Units still waiting to reach the detail they should have. */
   get queue(): number { return this.units.filter((u) => u.want !== -1 && u.want !== u.lod).length; }
   get loaded(): number { return this.units.filter((u) => u.group).length; }
+  /** Buildings in the loaded chunks, and shared objects and plants drawn now. */
+  counts(lots: readonly { x: number; z: number }[]): { buildings: number; instances: number } {
+    if (!this.lots) { this.lots = new Map(); for (const l of lots) { const k = `${Math.floor((l.x + WORLD.half) / WORLD.chunk)},${Math.floor((l.z + WORLD.half) / WORLD.chunk)}`; this.lots.set(k, (this.lots.get(k) ?? 0) + 1); } }
+    let buildings = 0; for (const u of this.units) if (u.group) buildings += this.lots.get(u.key) ?? (u.key.startsWith('site:') ? 1 : 0);
+    return { buildings, instances: this.pool.active };
+  }
+  private lots: Map<string, number> | null = null;
   /** True once the ground under a point can be walked on. */
   solidAt(x: number, z: number): boolean {
     if (!this.physics.has(`${Math.floor((x + WORLD.half) / WORLD.chunk)},${Math.floor((z + WORLD.half) / WORLD.chunk)}`)) return false;

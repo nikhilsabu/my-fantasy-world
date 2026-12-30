@@ -3,6 +3,7 @@ import { WORLD } from '../../config/world';
 import { HOMES } from '../../buildings/residential/homes';
 import { commercial, complex, fishmarket, hotel, hq, market, office, parking, petrol, workshop } from '../../buildings/commercial/shops';
 import { institution, warehouse } from '../../buildings/industrial/sheds';
+import { promenade, PROMENADE_RECT } from '../../infrastructure/waterways/promenade';
 import { buildSite } from '../../buildings/public/sites';
 import { type BuildCtx, gateX } from '../../buildings/kit';
 import type { HomeKind } from '../../config/buildings';
@@ -21,7 +22,7 @@ import type { BaseLand } from '../terrain/base';
 import { coverAt, groundColor } from './landcover';
 import { MeshBuilder, type MeshData, S as SURF } from './MeshBuilder';
 import { OCC, type Occupancy } from './occupancy';
-import { heightAt, type Lot, type WorldPlan } from './plan';
+import { heightAt, type Lot, type WorldPlan, riverMid } from './plan';
 
 export interface TerrainData { position: Float32Array; normal: Int8Array; color: Uint8Array; index: Uint32Array }
 /** Everything needed to show and collide with one streaming unit. Coordinates are relative to `origin`. */
@@ -55,6 +56,11 @@ export class ChunkFactory {
   build(key: string, lod: 0 | 1 | 2): UnitData { return key.startsWith('site:') ? this.site(key, lod) : this.chunk(key, lod); }
 
   private site(key: string, lod: 0 | 1 | 2): UnitData {
+    if (key === 'site:promenade') {
+      const [x0, z0, x1, z1] = PROMENADE_RECT, ox = (x0 + x1) / 2, oz = (z0 + z1) / 2, b = new MeshBuilder(ox, oz), plants = newPlants();
+      promenade({ b, rng: new Rng(`${this.plan.seed}:promenade`), lod, ground: this.ground, plants, glow: [] }, this.river, (x) => riverMid(this.plan.river, x));
+      return pack(key, lod, [ox, oz], null, null, b, plants, [], []);
+    }
     const s = SITES.find((q) => q.id === key.slice(5))!, ox = (s.rect[0] + s.rect[2]) / 2, oz = (s.rect[1] + s.rect[3]) / 2;
     const b = new MeshBuilder(ox, oz), plants = newPlants(), glow: number[] = [];
     b.seed = hashString(s.id) & 255;
@@ -150,11 +156,11 @@ export class ChunkFactory {
       else if (cover === 'rubber') { if (k < 0.93) put('rubber', 0.86 + s * 0.26); }
       else if (cover === 'banana') { if (k < 0.9) put('banana', 0.8 + s * 0.45); }
       else if (cover === 'grass') { if (k < 0.1) put('palm', 0.8 + s * 0.4); else if (k < 0.18) put('mango', 0.7 + s * 0.5, 2.5); else if (k < 0.235) put('jack', 0.7 + s * 0.4, 2); else if (k < 0.243) put('banyan', 0.8 + s * 0.35, 6); else if (k < 0.27) put('areca', 0.9 + s * 0.3); else if (k < 0.29) put('bamboo', 0.7 + s * 0.4, 2); else if (k < 0.42) put('bush', 0.7 + s * 1.1, 0.8); else if (k < 0.45) put('flower', 0.8 + s * 0.6, 0.8); else if (k < 0.48) put('banana', 0.9); }
-      else if (cover === 'urban') { if (k < 0.06) put('mango', 0.6 + s * 0.45, 2.2); else if (k < 0.066) put('banyan', 0.7 + s * 0.2, 5); else if (k < 0.12) put('palm', 0.8 + s * 0.3); else if (k < 0.15) put('jack', 0.6 + s * 0.3, 2); else if (k < 0.24) put('bush', 0.5 + s * 0.8, 0.6); else if (k < 0.28) put('flower', 0.6 + s * 0.6, 0.6); }
+      else if (cover === 'urban') { if (k < 0.12) put('mango', 0.55 + s * 0.5, 2.2); else if (k < 0.13) put('banyan', 0.7 + s * 0.2, 5); else if (k < 0.27) put('palm', 0.78 + s * 0.35); else if (k < 0.33) put('jack', 0.6 + s * 0.35, 2); else if (k < 0.37) put('areca', 0.85 + s * 0.3); else if (k < 0.4) put('banana', 0.9); else if (k < 0.58) put('bush', 0.5 + s * 0.9, 0.6); else if (k < 0.65) put('flower', 0.6 + s * 0.6, 0.6); }
       else if (cover === 'paddy') { if (k < 0.016) put('palm', 1); }
       if (lod || cover === 'lawn') continue;
       // Ground cover, only where it can be seen.
-      const n = cover === 'paddy' ? 7 : cover === 'urban' ? 2 : cover === 'rubber' ? 2 : 4;
+      const n = cover === 'paddy' ? 20 : cover === 'urban' ? 7 : cover === 'rubber' ? 3 : 8;
       for (let q = 0; q < n; q++) { const px = gx + r(20 + q) * step, pz = gz + r(40 + q) * step; if (cover === 'paddy') { const fx = (px + 14 * Math.sin(pz / 70)) / 29.5, fz = (pz + 12 * Math.sin(px / 84)) / 24; if (Math.max(Math.abs(fx - Math.floor(fx) - 0.5), Math.abs(fz - Math.floor(fz) - 0.5)) > 0.455) continue; at('paddy', px, pz, 0.8 + r(60 + q) * 0.5, 0.3, seed + q); } else at('grass', px, pz, 0.7 + r(60 + q) * 0.9, 0.15, seed + q); }
     }
   }

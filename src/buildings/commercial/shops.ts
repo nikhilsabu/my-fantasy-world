@@ -48,7 +48,7 @@ export function market(ctx: BuildCtx, w: number, d: number): void {
   const sheet = old || rng.chance(0.2);
   if (sheet) pitched(ctx, 0, H, 0, w - (old ? 0 : 0.3), D, old ? 2.4 : 1.4, 0.3, old ? rng.pick(TILE) : rng.pick([0x5e7f8f, 0x9c4a38, 0x8d9494]), 0.95, old ? S.tile : S.metal); else { flatRoof(b, 0, H, 0, w, D); if (lod < 2) { parapet(b, H, w, D, wall); roofClutter(ctx, w, D, H); } }
   if (lod < 2) {
-    const id = pickSign(ctx), W = Math.min(w - 0.5, 6.2), h = Math.min(1.15, W / 4); b.box(0, gh - 1.0, fz + 0.12, w, 1.18, 0.24, trim, S.paint, { faces: 'frltu' }); sign(b, id, w > 9.5 ? -w * 0.18 : 0, gh - 0.98, fz + 0.36, W, h);
+    const id = pickSign(ctx), W = Math.min(w - 0.5, 5.2), h = Math.min(1, W / 4.6); b.box(0, gh - 1.0, fz + 0.12, w, 1.18, 0.24, trim, S.paint, { faces: 'frltu' }); sign(b, id, w > 9.5 ? -w * 0.18 : 0, gh - 0.07 - h, fz + 0.36, W, h);
     if (w > 9.5) sign(b, rng.pick(['ad1', 'ad2', 'poster1', 'poster2'] as const), w * 0.36, gh - 0.95, fz + 0.36, w * 0.22, 0.9);
     if (t.awning !== 'none' && rng.chance(0.75)) awning(ctx, 0, gh - 1.02, fz + 0.24, w - 0.15, t.awning); else b.box(0, gh - 1.12, fz + 0.6, w, 0.12, 1.2, trim, S.paint, { faces: 'frltu' });
   }
@@ -163,7 +163,7 @@ export function petrol(ctx: BuildCtx, w: number, d: number): void {
 export function workshop(ctx: BuildCtx, w: number, d: number): void {
   const { b, rng, lod } = ctx, W = w - 2, D = d * 0.56, h = 4.6, z = -d * 0.18, col = rng.pick([0x5e7f8f, 0x9fb0b4, 0xc2b39a]); foundation(b, w, d); b.quad([-w / 2, 0.03, d / 2], [w / 2, 0.03, d / 2], [w / 2, 0.03, -d / 2], [-w / 2, 0.03, -d / 2], 0x77706a, S.concrete); b.push(0, 0, z);
   b.wall(0, 0, -D / 2, W, h, 0.25, col, S.metal).wall(-W / 2, 0, 0, 0.25, h, D, col, S.metal).wall(W / 2, 0, 0, 0.25, h, D, col, S.metal); b.quad([-W / 2, 0.05, D / 2], [W / 2, 0.05, D / 2], [W / 2, 0.05, -D / 2], [-W / 2, 0.05, -D / 2], 0x5a5650, S.concrete); pitched(ctx, 0, h, 0.4, W, D + 0.8, 1.6, 0.5, rng.pick([0x8a4a38, 0x7d8a8d]), 1, S.metal);
-  if (lod < 2) { for (const x of [-W / 6, W / 6]) b.wall(x, 0, D / 2, 0.24, h, 0.24, 0x3a4348, S.rust); b.box(0, h - 0.9, D / 2 + 0.2, W, 1, 0.1, 0x233044, S.car); sign(b, 'workshop', 0, h - 0.95, D / 2 + 0.4, 5.6, 1.1); }
+  if (lod < 2) { for (const x of [-W / 6, W / 6]) b.wall(x, 0, D / 2, 0.24, h, 0.24, 0x3a4348, S.rust); b.box(0, h - 0.9, D / 2 + 0.2, W, 1, 0.1, 0x233044, S.car); sign(b, 'workshop', 0, h - 1.5, D / 2 + 1.05, 5.6, 1.2); }
   if (lod === 0) { b.push(-W / 3, 0.9, 0); parkedCar(b, rng); b.pop(); for (const s of [-1, 1]) b.box(-W / 3 + s * 1.25, 0, 0, 0.3, 2.8, 0.4, 0xe0a82c, S.hazard); b.push(0, 0.06, -0.4, Math.PI); van(b, rng); b.pop(); b.push(W / 3, 0.06, 0.3); auto(b); b.pop(); for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) b.cyl(W / 2 - 1.2 - (i % 2) * 0.7, k * 0.2, D / 2 + 1.4 + Math.floor(i / 2) * 0.7, 0.32, 0.32, 0.18, 0x17181a, S.paint, 10); b.box(0, 0, -D / 2 + 0.6, 5, 0.9, 0.7, 0x7a3a2a, S.rust); for (let i = 0; i < 4; i++) b.cyl(-W / 2 + 1 + i * 0.65, 0, -D / 2 + 0.7, 0.29, 0.29, 0.88, i % 2 ? 0x2a5f9a : 0x3f3f42, S.rust, 10); for (let i = 0; i < 3; i++) { b.push(-W / 4 + i * 0.9, 0.04, D / 2 + 2.8, 0.1); twoWheeler(b, rng); b.pop(); } }
   b.pop(); approach(ctx, d, w * 0.9, 0x77706a, S.concrete, 0);
 }

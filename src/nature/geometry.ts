@@ -65,7 +65,10 @@ export function plantGeometry(kind: Plant, level: 0 | 1 | 2): THREE.BufferGeomet
     if (near) for (let i = 0; i < t.limbs; i++) { const a = (i / t.limbs) * 6.283; L.trunk([[t.bend, t.H * 0.9, 0.1], [Math.cos(a) * t.R[0] * 0.62, t.C[1] - t.R[1] * 0.2 + (i % 2) * 0.7, Math.sin(a) * t.R[2] * 0.62]], [t.r * 0.42, 0.05], 4, [t.bark[0] * 0.9, t.bark[1] * 0.9, t.bark[2] * 0.9]); }
     if (kind === 'banyan' && level < 2) for (let i = 0; i < (near ? 13 : 5); i++) { const a = i * 2.4, R = 1.4 + (i % 4) * 1.05; L.trunk([[Math.cos(a) * R, 0, Math.sin(a) * R], [Math.cos(a) * R * 0.92, t.C[1] - 1.4, Math.sin(a) * R * 0.92]], [0.07 + (i % 3) * 0.05, 0.05], near ? 4 : 3, [0.5, 0.44, 0.36]); }
     if (kind === 'jack' && near) for (let i = 0; i < 5; i++) { const a = i * 1.9, y = 1.5 + i * 0.55, x = Math.cos(a) * 0.5, z = Math.sin(a) * 0.5; L.trunk([[x, y - 0.34, z], [x, y, z], [x, y + 0.3, z]], [0.06, 0.2, 0.06], 6, [0.55, 0.58, 0.22]); }
-    const n = near ? t.n : level === 1 ? Math.round(t.n * 0.32) : kind === 'banyan' ? 14 : 8, k = near ? 1 : level === 1 ? 1.5 : 2; crown(L, r, t.C, t.R, n, [t.size[0] * k, t.size[1] * k], t.q, t.tone);
+    const n = near ? t.n : level === 1 ? Math.round(t.n * 0.32) : kind === 'banyan' ? 14 : 8, k = near ? 1 : level === 1 ? 1.5 : 2;
+    // Several overlapping boughs of different height give a broken, natural outline instead of a ball.
+    const boughs = level === 2 ? 2 : t.limbs, sh = new Rng(kind.length * 77 + 5);
+    for (let i = 0; i < boughs; i++) { const a = (i / boughs) * 6.283 + sh.range(-0.35, 0.35), out = i === 0 && level < 2 ? 0.12 : sh.range(0.42, 0.62), y = i === 0 && level < 2 ? 0.42 : sh.range(-0.34, 0.22), m = level === 2 ? 0.8 : sh.range(0.54, 0.72); crown(L, r, [t.C[0] + Math.cos(a) * t.R[0] * out, t.C[1] + y * t.R[1], t.C[2] + Math.sin(a) * t.R[2] * out], [t.R[0] * m, t.R[1] * m * 0.9, t.R[2] * m], Math.max(level === 2 ? 5 : 4, Math.round((n * 1.15) / boughs)), [t.size[0] * k * 0.85, t.size[1] * k * 0.92], t.q, [t.tone[0] * (0.9 + 0.2 * sh.next()), t.tone[1] * (0.9 + 0.18 * sh.next()), t.tone[2]], 1.6, 0.45); }
   } else if (kind === 'palm' || kind === 'areca') {
     const A = kind === 'areca', H = A ? 7.4 : 10.5, n = near ? 7 : level === 1 ? 3 : 2, bend = A ? 0.12 : 1.3, path: V[] = [], rad: number[] = [];
     for (let i = 0; i <= n; i++) { const q = i / n; path.push([bend * q * q, H * q, (A ? 0.05 : 0.3) * Math.sin(q * 3)]); rad.push(A ? 0.085 - 0.02 * q : 0.24 - 0.11 * q + (i === 0 ? 0.1 : 0)); }
@@ -82,7 +85,7 @@ export function plantGeometry(kind: Plant, level: 0 | 1 | 2): THREE.BufferGeomet
     if (near) L.trunk([[0.4, 1.75, 0.2], [0.62, 1.3, 0.3], [0.62, 0.95, 0.3]], [0.03, 0.17, 0.09], 6, [0.6, 0.66, 0.24]);
   } else if (kind === 'bush' || kind === 'flower') {
     const q = kind === 'flower' ? 'bloom' : 'cluster'; crown(L, r, [0, 0.5, 0], [0.55, 0.5, 0.55], near ? 13 : 5, near ? [0.42, 0.6] : [0.7, 0.9], q, kind === 'flower' ? [1, 1, 1] : [0.95, 1, 0.88], 1.4, 0.4);
-  } else if (kind === 'grass') tuft(L, near ? 3 : 2, 0.42, 0.5, 'blade', [0.95, 0.98, 0.82], 0.24);
-  else tuft(L, near ? 3 : 2, 0.5, 0.72, 'blade', [1, 1.12, 0.62], 0.1);
+  } else if (kind === 'grass') tuft(L, near ? 3 : 2, 0.42, 0.5, 'blade', [0.66, 0.74, 0.52], 0.24);
+  else tuft(L, near ? 3 : 2, 0.62, 0.66, 'blade', [0.86, 1, 0.5], 0.1);
   return L.geo();
 }

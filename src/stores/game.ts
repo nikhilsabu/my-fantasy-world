@@ -10,7 +10,7 @@ export const TIMES = [
 export const WEATHERS: { id: WeatherId; label: string }[] = [
   { id: 'sunny', label: 'Sunny' }, { id: 'cloudy', label: 'Cloudy' }, { id: 'lightRain', label: 'Light rain' }, { id: 'monsoon', label: 'Monsoon' }, { id: 'mist', label: 'Morning mist' },
 ];
-export interface Stats { fps: number; calls: number; tris: number; units: number; queue: number; geometries: number; textures: number; heapMB: number }
+export interface Stats { fps: number; calls: number; tris: number; units: number; queue: number; geometries: number; textures: number; heapMB: number; buildings: number; instances: number; scale: number }
 
 const saved = (() => { try { return JSON.parse(localStorage.getItem('nila-settings') ?? '{}') as { quality?: Quality; showFps?: boolean; sensitivity?: number; runClock?: boolean }; } catch { return {}; } })();
 
@@ -33,7 +33,7 @@ export const useGame = create<GameState>((set, get) => ({
   view: 'third', walkView: 'third', hour: 16.2, weather: 'sunny', runClock: saved.runClock ?? true,
   quality: saved.quality ?? 'medium', adaptive: 1, showFps: saved.showFps ?? false, sensitivity: saved.sensitivity ?? 1,
   district: 'railway', road: '', toast: '',
-  stats: { fps: 0, calls: 0, tris: 0, units: 0, queue: 0, geometries: 0, textures: 0, heapMB: 0 },
+  stats: { fps: 0, calls: 0, tris: 0, units: 0, queue: 0, geometries: 0, textures: 0, heapMB: 0, buildings: 0, instances: 0, scale: 1 },
   set: (p) => {
     set(p);
     const s = get();

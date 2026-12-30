@@ -17,11 +17,18 @@ export function Hud({ map }: { map: HTMLCanvasElement }) {
       <div className="place"><p className="place-ml" lang="ml">{d.ml}</p><p className="place-en">{d.name}</p>{g.road && <p className="place-road">{g.road}</p>}</div>
       <div className="sky"><b>{clock(g.hour)}</b><span>{WEATHERS.find((w) => w.id === g.weather)!.label}</span></div>
       <Minimap map={map} />
-      {g.showFps && <div className="fps"><b>{g.stats.fps} FPS</b><span>{g.stats.calls} draws</span><span>{(g.stats.tris / 1000).toFixed(0)}k triangles</span><span>{g.stats.units} areas{g.stats.queue ? `, ${g.stats.queue} loading` : ''}</span></div>}
+      {g.showFps && <PerformancePanel />}
       <div className="hint"><span>{VIEW_LABEL[g.view]}</span><span><kbd>C</kbd> camera</span><span><kbd>F</kbd> fly</span><span><kbd>M</kbd> map</span><span><kbd>G</kbd> go to</span><span><kbd>T</kbd> time</span><span><kbd>R</kbd> weather</span><span><kbd>Esc</kbd> pause</span></div>
       {g.toast && <div className="toast" role="status" key={g.toast}>{g.toast}</div>}
     </div>
   );
+}
+
+/** Hidden until P is pressed or it is switched on in the pause menu. */
+function PerformancePanel() {
+  const { stats: s, quality } = useGame(), n = (v: number) => v.toLocaleString('en-IN');
+  const rows: [string, string][] = [['Draw calls', n(s.calls)], ['Visible triangles', n(s.tris)], ['Active chunks', s.queue ? `${s.units}, ${s.queue} loading` : `${s.units}`], ['Loaded buildings', n(s.buildings)], ['Active instances', n(s.instances)], ['Textures', n(s.textures)], ['Resolution scale', `${s.scale.toFixed(2)}x`], ...(s.heapMB ? [['Script memory', `${n(s.heapMB)} MB`] as [string, string]] : [])];
+  return <section className="perf" aria-label="Performance"><header><b>{s.fps}</b> FPS <i>{QUALITY[quality].label}</i></header><dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>;
 }
 
 function useLoop(fn: () => void, ms: number) { const f = useRef(fn); f.current = fn; useEffect(() => { let id = 0, last = 0; const tick = (t: number) => { if (t - last >= ms) { last = t; f.current(); } id = requestAnimationFrame(tick); }; id = requestAnimationFrame(tick); return () => cancelAnimationFrame(id); }, [ms]); }
@@ -89,7 +96,7 @@ export function PauseMenu() {
         <fieldset><legend>Graphics</legend><div className="seg">{(Object.keys(QUALITY) as Quality[]).map((q) => <button key={q} aria-pressed={g.quality === q} onClick={() => g.set({ quality: q })}>{QUALITY[q].label}</button>)}</div></fieldset>
         <label className="row"><span>Mouse sensitivity</span><input type="range" min="0.3" max="2.5" step="0.1" value={g.sensitivity} onChange={(e) => g.set({ sensitivity: +e.target.value })} /></label>
         <label className="row"><span>Time passes on its own</span><input type="checkbox" checked={g.runClock} onChange={(e) => g.set({ runClock: e.target.checked })} /></label>
-        <label className="row"><span>Show frame rate</span><input type="checkbox" checked={g.showFps} onChange={(e) => g.set({ showFps: e.target.checked })} /></label>
+        <label className="row"><span>Show performance panel</span><input type="checkbox" checked={g.showFps} onChange={(e) => g.set({ showFps: e.target.checked })} /></label>
         <label className="row"><span>Full screen</span><input type="checkbox" checked={full} onChange={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => g.say('Full screen is not available here')); }} /></label>
         <Controls />
       </div>
@@ -97,6 +104,6 @@ export function PauseMenu() {
   );
 }
 export function Controls() {
-  const rows = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift', 'Sprint or fly faster'], ['Space', 'Jump, or rise when flying'], ['Q', 'Descend when flying'], ['C', 'First person, third person, drone'], ['F', 'Free camera'], ['M', 'City map'], ['G', 'Go to a district'], ['T', 'Change time'], ['R', 'Change weather']];
+  const rows = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift', 'Sprint or fly faster'], ['Space', 'Jump, or rise when flying'], ['Q', 'Descend when flying'], ['C', 'First person, third person, drone'], ['F', 'Free camera'], ['M', 'City map'], ['G', 'Go to a district'], ['T', 'Change time'], ['R', 'Change weather'], ['P', 'Performance panel']];
   return <dl className="controls">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
