@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify": "node scripts/verify.mjs",
+    "verify:geo": "node scripts/geo-verify.mjs",
     "measure": "node scripts/measure.mjs"
   },
   "dependencies": {

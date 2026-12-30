@@ -5,3 +5,4 @@ dist
 .vite
 /artifacts
 __pycache__
+tools/geo/.cache

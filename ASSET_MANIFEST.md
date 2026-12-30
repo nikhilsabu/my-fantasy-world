@@ -1,6 +1,7 @@
 # Asset manifest
 
 Two things start from outside libraries: the player character and the surface photographs. Everything else is made in this project.
+The player character and the Muvattupuzha map data start from outside sources. Everything else is made in this project.
 
 ## Made for this project
 
@@ -64,6 +65,14 @@ Packed at 1024 and 512 pixels into compressed texture arrays by `tools/textures/
 | leaves | [LeafSet022](https://ambientcg.com/view?id=LeafSet022) | ambientCG (Lennart Demes) | CC0 1.0 |
 
 The colour of paint, plaster and tiles comes from the game. The photograph gives the detail.
+## Muvattupuzha map data (`public/geo/muvattupuzha`, `tools/geo/source`)
+
+| Data | Source | Licence |
+| --- | --- | --- |
+| Roads, rivers, bridges, land use, names | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived files are offered under the same licence |
+| Heights | Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Free use with attribution |
+
+The page shows both credits. Keep them visible. Full notices: `public/geo/muvattupuzha/SOURCES.txt`.
 
 ## Fonts
 

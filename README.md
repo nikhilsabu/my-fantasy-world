@@ -4,6 +4,12 @@ A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you 
 
 Phases 1 and 2 of 12 are built: the explorable city, and its roads and architecture. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what works and what does not yet.
 
+## The real Muvattupuzha
+
+The project is moving to a real place: Muvattupuzha, the city of three rivers, as it could be in 2050. Milestone 1, the geography, is on its own page, `/geography.html`: real terrain, rivers, roads, junctions and bridges from OpenStreetMap and Copernicus data. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [GEOGRAPHY.md](GEOGRAPHY.md).
+
+![Triveni Sangamam, where the rivers meet](docs/screenshots/milestone-1/02-three-rivers.jpg)
+
 ## Run it
 
 Needs Node 22 or newer and a browser with WebGL 2.
@@ -43,13 +49,17 @@ In the development server only, B shows the debug view and 1 to 5 switch its lay
 npm test                     # city plan, geometry budgets, repeatable generation
 npm run build
 npm run verify               # plays the built game in Chromium (needs Playwright)
+npm run verify:geo           # uses the Muvattupuzha page in Chromium
 npm run preview              # leave running, then in another terminal:
 HEADED=1 npm run measure -- low   # real frame rate on your graphics card: low, medium, high or cinematic
 ```
 
 ## Documents
 
-- [MASTER_PLAN.md](MASTER_PLAN.md): architecture and the 12 phases
+- [MASTER_PLAN.md](MASTER_PLAN.md): the long-term specification, Muvattupuzha 2050
+- [PROJECT_STATUS.md](PROJECT_STATUS.md): milestones, checks and known limits
+- [GEOGRAPHY.md](GEOGRAPHY.md): how the real town is modelled, and what is estimated
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the city game is built, and its original 12 phases
 - [WORLD_DESIGN.md](WORLD_DESIGN.md): districts, terrain, buildings and visual direction
 - [ROAD_NETWORK.md](ROAD_NETWORK.md): roads, bridges, rail and metro corridors
 - [ASSET_MANIFEST.md](ASSET_MANIFEST.md): every asset, its source and licence
