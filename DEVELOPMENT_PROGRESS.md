@@ -1,5 +1,52 @@
 # Development progress
 
+## Phase 2.5B: materials, roads and lighting (30 December 2026)
+
+The second milestone of Phase 2.5. City layout, road coordinates, railway and metro corridors, controls, Malayalam display and minimap are unchanged.
+
+### Works
+
+- **Photographed surfaces**: 27 layers of asphalt, concrete, plaster, paving blocks, laterite, terracotta, rust, shutters, metal, wood, grass, soil, mud, sand, bark, brick and stone, with colour, relief, roughness and cavity shading at real-world scale. Glass and paint stay calculated. All are CC0, stored in the project, and listed in ASSET_MANIFEST.md.
+- **Roads**: asphalt grain, crazing, repaired patches, potholes, tyre marks, oil stains, edge dust, manholes, drain gratings, fallen leaves, a few shallow puddles that join up in rain, worn zebra crossings and lane paint, reflectors and chipped kerbs. All of it is in the shader, so it adds no geometry and follows any road.
+- **Lane arrows** come from the same lane data that traffic will use, for driving on the left. A lane without a matching exit gets no arrow.
+- **Light**: the game starts at 4:18 PM, with a warm low sun, cooler shade, haze that brightens toward the sun, and ACES film tones with a light grade. Reflections and ambient light come from the game's own sky.
+- **Four settings**: Low, Medium, High and the new Cinematic. High and Cinematic add contact shading, a very slight bloom and a soft vignette. Low redraws its shadows only when something changes.
+
+### Not built, or only partly
+
+- The light map is computed from the game's sky, not from a photographed HDRI, so that it follows the time and weather.
+- No 2K textures. Relief is 512 pixels on every setting, because 1024 would have added 23 MB.
+- Junction shapes and turning lanes are as before. Only their surface and arrows changed.
+- Vehicles, shop interiors, trees and building shapes still look simple. They are 2.5C and 2.5E.
+- Street lamps still do not light the road strongly at night.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Type check, production build, development server | Pass |
+| `npm test` | 18 of 18 |
+| `npm run verify`: Chromium, Low setting | 53 of 53 |
+| All four settings opened and photographed or measured | No console errors |
+
+### Performance
+
+**The 30 FPS target on Intel UHD 630 is not verified.** The test machine draws in software. There, Low fell from 5 to between 3 and 4 frames a second, so the new surfaces cost something on Low too. A graphics card will behave differently and has to be measured.
+
+| Station Road, on foot | Draw calls | Triangles |
+| --- | --- | --- |
+| Low, before | 121 | 445,000 |
+| Low | 121 | 445,000 |
+| Medium | 187 | 1,086,000 |
+| High | 171 | 1,275,000 |
+| Cinematic | 166 | 1,301,000 |
+
+Not every distant area had finished loading in the last three rows.
+
+The download grew from 7.8 MB to 16.9 MB on Low and 21 MB on the other settings.
+
+Pictures from identical camera positions, on Medium: `docs/screenshots/phase-2.5b`.
+
 ## Phase 2.5A: character and camera (30 December 2026)
 
 Phase 2.5 replaces the prototype look, one milestone at a time. This is the first: the player and the camera. Streets, buildings, planting and lighting are unchanged so far.

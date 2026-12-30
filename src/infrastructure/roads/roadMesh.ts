@@ -1,6 +1,7 @@
 import { HIGHWAY, ROAD_ORDER, ROADS } from '../../config/roadClasses';
 import { MeshBuilder, S, type V3 } from '../../world/generation/MeshBuilder';
 import { lengths, pointAt } from '../../utils/spline';
+import { turnsAt } from './laneGraph';
 import { edgeDir, trimmed, type RoadEdge, type RoadGraph, type RoadNode, type RoadSample } from './network';
 
 /** Carriageway mesh. Lane markings are drawn by the road shader from these attributes. */
@@ -10,8 +11,8 @@ export class RoadBuilder {
   p: number[] = []; uv: number[] = []; r: number[] = []; i: number[] = [];
   constructor(private ox: number, private oz: number) {}
   /** `code` packs the road class (or -1 for plain asphalt) with junction flags; see `edgeCode`. */
-  v(x: number, y: number, z: number, u: number, w: number, half: number, code: number, len: number): number {
-    this.p.push(x - this.ox, y, z - this.oz); this.uv.push(u, w); this.r.push(half, code, len, 0);
+  v(x: number, y: number, z: number, u: number, w: number, half: number, code: number, len: number, turns = 0): number {
+    this.p.push(x - this.ox, y, z - this.oz); this.uv.push(u, w); this.r.push(half, code, len, turns);
     return this.p.length / 3 - 1;
   }
   tri(a: number, b: number, c: number): void { this.i.push(a, b, c); }
@@ -58,7 +59,7 @@ export function humps(e: RoadEdge, total: number): number[] {
 const inGap = (e: RoadEdge, side: number, d: number) => !!e.gaps?.some((q) => q.side === side && d > q.s0 && d < q.s1);
 
 export function buildEdge(c: RoadCtx, e: RoadEdge): void {
-  const { pts, s } = roadLine(e), spec = ROADS[e.cls], fr = frames(pts), total = s[s.length - 1]!, h = spec.half, fp = spec.footpath, W = h + fp, nh = e.cls === 'nh', code = edgeCode(c.g, e);
+  const { pts, s } = roadLine(e), spec = ROADS[e.cls], fr = frames(pts), total = s[s.length - 1]!, h = spec.half, fp = spec.footpath, W = h + fp, nh = e.cls === 'nh', code = edgeCode(c.g, e), turns = turnsAt(c.g, e.a, e.id) + 8 * turnsAt(c.g, e.b, e.id);
   const at = (i: number, off: number, up = LIFT): V3 => [pts[i]!.x + fr[i]!.rx * off, pts[i]!.y + up, pts[i]!.z + fr[i]!.rz * off];
   const { b, rb, walk, lod } = c, G = nh ? HIGHWAY.deck : 1.35, deckAt = (i: number) => i >= 0 && i < pts.length - 1 && pts[i]!.deck && pts[i + 1]!.deck;
   const kerbed = fp > 0 && !nh;
@@ -68,8 +69,8 @@ export function buildEdge(c: RoadCtx, e: RoadEdge): void {
     if (!c.inChunk(mx, mz)) continue;
     const mid = (s[i]! + s[i + 1]!) / 2 + e.trimA;
     const put = (k: number) => {
-      const d = s[k]!, a = rb.v(...at(k, -h), -h, d, h, code, total);
-      rb.v(...at(k, 0), 0, d, h, code, total); rb.v(...at(k, h), h, d, h, code, total);
+      const d = s[k]!, a = rb.v(...at(k, -h), -h, d, h, code, total, turns);
+      rb.v(...at(k, 0), 0, d, h, code, total, turns); rb.v(...at(k, h), h, d, h, code, total, turns);
       return a;
     };
     const a = lastI === i ? last : put(i), n = put(i + 1);

@@ -27,6 +27,17 @@ export function signalGroup(g: RoadGraph, node: number, edge: number): { group: 
   return { group: d > 0.7 ? 0 : 1, offset: (node * 13) % 44 };
 }
 
+/** How a lane that arrives along u leaves along v. */
+const turnOf = (u: V2, v: V2, arms: number): 'left' | 'right' | 'straight' => (u.x * v.x + u.z * v.z > 0.75 || arms === 2 ? 'straight' : u.x * v.z - u.z * v.x < 0 ? 'left' : 'right');
+
+/** The ways out for traffic that reaches a junction along one road: 1 left, 2 straight on, 4 right. Drawn on the road as lane arrows. */
+export function turnsAt(g: RoadGraph, node: number, edge: number): number {
+  const n = g.nodes[node]!; if (n.edges.length < 3) return 0;
+  const away = (id: number) => { const e = g.edges[id]!, p = trimmed(e); return e.a === node ? unit(p[0]!, p[1]!) : unit(p[p.length - 1]!, p[p.length - 2]!); }, o = away(edge), u = { x: -o.x, z: -o.z };
+  let m = 0; for (const id of n.edges) if (id !== edge) m |= { left: 1, straight: 2, right: 4 }[turnOf(u, away(id), n.edges.length)];
+  return m;
+}
+
 export function buildLaneGraph(g: RoadGraph): LaneGraph {
   const lanes: Lane[] = [], connectors: Connector[] = [], out = new Map<string, Lane[]>(), into = new Map<string, Lane[]>(), byEdge = new Map<string, Lane[]>();
   for (const e of g.edges) {
@@ -56,8 +67,8 @@ export function buildLaneGraph(g: RoadGraph): LaneGraph {
       const last = n.edges.length < 2, laneCount = ROADS[g.edges[a.edge]!.cls].lanes;
       for (const b of outs) {
         if ((b.edge === a.edge) !== last) continue;
-        const u = unit(a.pts[a.pts.length - 2]!, a.pts[a.pts.length - 1]!), v = unit(b.pts[0]!, b.pts[1]!), cr = u.x * v.z - u.z * v.x, dot = u.x * v.x + u.z * v.z, bl = ROADS[g.edges[b.edge]!.cls].lanes;
-        const turn: Connector['turn'] = last ? 'uturn' : dot > 0.75 || n.edges.length === 2 ? 'straight' : cr < 0 ? 'left' : 'right';
+        const u = unit(a.pts[a.pts.length - 2]!, a.pts[a.pts.length - 1]!), v = unit(b.pts[0]!, b.pts[1]!), bl = ROADS[g.edges[b.edge]!.cls].lanes;
+        const turn: Connector['turn'] = last ? 'uturn' : turnOf(u, v, n.edges.length);
         // Turn left from the kerb lane and right from the lane beside the median.
         const ok = turn === 'straight' ? b.index === Math.min(a.index, bl - 1) || (a.index === laneCount - 1 && b.index > a.index) : turn === 'left' ? a.index === 0 && b.index === 0 : turn === 'right' ? a.index === laneCount - 1 && b.index === bl - 1 : true;
         if (ok) join(a, b, turn, n.id);

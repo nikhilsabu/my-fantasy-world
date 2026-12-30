@@ -21,7 +21,7 @@ export function App() {
   const q = QUALITY[g.quality], top = Math.min(q.maxDpr, window.devicePixelRatio || 1, q.maxHeight / vh), dpr = Math.max(Math.min(q.minDpr, top), q.minDpr + (top - q.minDpr) * g.adaptive);
   return (
     <>
-      {session && <Canvas dpr={Math.round(dpr * 20) / 20} gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping }} camera={{ fov: 62, near: 0.22, far: 11000 }} frameloop="always"><GameWorld session={session} /></Canvas>}
+      {session && <Canvas dpr={Math.round(dpr * 20) / 20} gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.CustomToneMapping }} camera={{ fov: 62, near: 0.22, far: 11000 }} frameloop="always"><GameWorld session={session} /></Canvas>}
       {g.phase === 'playing' && map && session && <>{!g.mapOpen && <Hud map={map} />}{g.paused && <PauseMenu />}{g.mapOpen && <CityMap map={map} session={session} />}{g.teleportOpen && <TeleportMenu session={session} />}</>}
       {(g.phase === 'loading' || g.phase === 'ready') && (
         <main className={`title ${g.phase}`}>

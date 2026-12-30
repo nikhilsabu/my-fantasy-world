@@ -34,7 +34,7 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export const useGame = create<GameState>((set, get) => ({
   phase: 'loading', loadLabel: 'Opening the master plan', loadProgress: 0, error: '',
   paused: false, mapOpen: false, teleportOpen: false,
-  view: 'third', walkView: 'third', hour: 16.2, weather: 'sunny', runClock: saved.runClock ?? true,
+  view: 'third', walkView: 'third', hour: 16.3, weather: 'sunny', runClock: saved.runClock ?? true,
   quality: saved.quality ?? 'medium', adaptive: 1, showFps: saved.showFps ?? false, sensitivity: saved.sensitivity ?? 1, stepMotion: saved.stepMotion ?? !matchMedia('(prefers-reduced-motion: reduce)').matches, hudHidden: false, prompt: '',
   district: 'railway', road: '', toast: '',
   stats: { fps: 0, calls: 0, tris: 0, units: 0, queue: 0, geometries: 0, textures: 0, heapMB: 0, buildings: 0, instances: 0, scale: 1 },

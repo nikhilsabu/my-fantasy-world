@@ -43,8 +43,8 @@ h2 { font-size: 34px; line-height: 1.1; margin-bottom: 20px; } h3 { font-size: 1
 .primary, .pause > .primary { width: auto; min-width: 220px; margin-bottom: 10px; padding: 13px 26px 11px; background: var(--gold); color: #1a160b; font-size: 19px; font-weight: 700; }
 .primary:hover, .pause > .primary:hover { background: #ecc36c; color: #1a160b; }
 fieldset { margin: 20px 0 12px; } legend { padding: 0; margin-bottom: 8px; }
-.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid rgb(246 239 221 / .35); }
-.seg button { padding: 9px; text-align: center; } .seg button[aria-pressed=true] { background: var(--cotton); color: var(--leaf); font-weight: 700; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid rgb(246 239 221 / .35); }
+.seg button { padding: 9px 4px; text-align: center; } .seg button[aria-pressed=true] { background: var(--cotton); color: var(--leaf); font-weight: 700; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 42px; cursor: pointer; } .row input { accent-color: var(--gold); } .row input[type=checkbox] { width: 20px; height: 20px; }
 .controls { margin-top: 20px; font-size: 15px; color: var(--dim); } .controls div { display: grid; grid-template-columns: 88px 1fr; padding: 3px 0; } .controls dt { font-weight: 700; color: var(--cotton); }
 .goto li button { display: flex; justify-content: space-between; gap: 18px; width: 100%; padding: 6px 0; font-size: 17px; } .goto li [lang=ml] { color: var(--dim); }
