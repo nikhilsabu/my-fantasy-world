@@ -61,7 +61,7 @@ export function GameWorld({ session }: { session: Session }) {
     if (g.phase === 'playing' && !halted && g.runClock) { c.air += dt; if (c.air > 0.5) { g.set({ hour: (g.hour + c.air / 60) % 24 }); c.air = 0; } }
     session.physics.step(dt);
     r.rig.update(cam, dt);
-    r.chunks.update(cam.position, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
+    r.chunks.update(cam, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
 
     // Atmosphere.
     const a = air.current; updateAir(a, g.hour, WEATHER[g.weather], c.time < 0.5 ? 10 : dt);

@@ -4,6 +4,7 @@
  */
 export const S = {
   paint: 0, windows: 1, curtain: 2, tile: 3, metal: 4, glass: 5, lamp: 6, paving: 7, shop: 8, led: 9, tarmac: 10, ballast: 11, thatch: 12, wood: 13, leaf: 14, car: 15, sign: 16, stripe: 17,
+  brick: 18, concrete: 19, soil: 20, slab: 21, plaster: 22, stone: 23, rust: 24, kerb: 25, hazard: 26, signal: 27, laterite: 28, grass: 29, floor: 30,
 } as const;
 
 export interface MeshData { position: Float32Array; normal: Int8Array; uv: Float32Array; tint: Uint8Array; surf: Uint8Array; index: Uint32Array }
@@ -21,6 +22,12 @@ export class MeshBuilder {
   solids: SolidList = [];
   /** Per-building random byte, used to vary windows and weathering. */
   seed = 0;
+  /** World height of the ground under the current object. Drives splash marks, damp and contact shading. */
+  ground = -1e9;
+  /** 1 marks surfaces that take the colour given to a prop. `over` is that colour when a prop is baked in. */
+  mark = 0; over = -1;
+  /** Repeated objects: kind, x, y, z, yaw, colour. Drawn as instances where there are enough of them. */
+  props: number[] = [];
   private tx = 0; private ty = 0; private tz = 0; private c = 1; private s = 0; private yaw = 0;
   private stack: number[] = [];
 
@@ -48,14 +55,16 @@ export class MeshBuilder {
   }
 
   vert(p: V3, nx: number, ny: number, nz: number, u: number, v: number, color: number, type: number, extra = 0): number {
+    if (this.nv * 3 + 3 > this.pos.length) this.grow(64, 0);
     const k = this.nv++;
+    if (this.mark && this.over >= 0) color = this.over;
     this.pos[k * 3] = this.tx + p[0] * this.c + p[2] * this.s - this.ox;
     this.pos[k * 3 + 1] = this.ty + p[1];
     this.pos[k * 3 + 2] = this.tz - p[0] * this.s + p[2] * this.c - this.oz;
     this.nor[k * 4] = (nx * this.c + nz * this.s) * 127; this.nor[k * 4 + 1] = ny * 127; this.nor[k * 4 + 2] = (-nx * this.s + nz * this.c) * 127;
     this.uvs[k * 2] = u; this.uvs[k * 2 + 1] = v;
-    this.tin[k * 4] = color >> 16; this.tin[k * 4 + 1] = (color >> 8) & 255; this.tin[k * 4 + 2] = color & 255; this.tin[k * 4 + 3] = 255;
-    this.sur[k * 4] = type; this.sur[k * 4 + 1] = this.seed; this.sur[k * 4 + 2] = extra;
+    this.tin[k * 4] = color >> 16; this.tin[k * 4 + 1] = (color >> 8) & 255; this.tin[k * 4 + 2] = color & 255; this.tin[k * 4 + 3] = Math.max(0, Math.min(255, (this.ty + p[1] - this.ground) * 10));
+    this.sur[k * 4] = type; this.sur[k * 4 + 1] = this.seed; this.sur[k * 4 + 2] = extra || (this.over < 0 ? this.mark : 0);
     return k;
   }
 
@@ -71,6 +80,8 @@ export class MeshBuilder {
     const n = this.ni; this.idx[n] = i; this.idx[n + 1] = i + 1; this.idx[n + 2] = i + 2; this.idx[n + 3] = i; this.idx[n + 4] = i + 2; this.idx[n + 5] = i + 3; this.ni += 6;
     return this;
   }
+  /** Joins three vertices written with `vert`. */
+  face(a: number, b: number, c: number): this { this.grow(64, 3); const n = this.ni; this.idx[n] = a; this.idx[n + 1] = b; this.idx[n + 2] = c; this.ni += 3; return this; }
   tri(a: V3, b: V3, c: V3, color: number, type: number = S.paint): this {
     this.grow(3, 3);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -86,13 +97,13 @@ export class MeshBuilder {
    * Box standing on y. `faces` picks sides: f front(+z) b back r right(+x) l left t top u under.
    * `bay` sets window bay width and floor height for facade surfaces.
    */
-  box(x: number, y: number, z: number, w: number, h: number, d: number, color: number, type: number = S.paint, o: { faces?: string; bay?: [number, number]; top?: number; topType?: number } = {}): this {
-    const f = o.faces ?? 'fbrlt', x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h;
+  box(x: number, y: number, z: number, w: number, h: number, d: number, color: number, type: number = S.paint, o: { faces?: string; bay?: [number, number]; top?: number; topType?: number; extra?: number } = {}): this {
+    const ex = o.extra ?? 0, f = o.faces ?? 'fbrlt', x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y1 = y + h;
     const uv = (len: number): [number, number, number, number] => (o.bay ? [0, 0, Math.max(1, Math.round(len / o.bay[0])), h / o.bay[1]] : [0, 0, len, h]);
-    if (f.includes('f')) this.quad([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], color, type, uv(w));
-    if (f.includes('b')) this.quad([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], color, type, uv(w));
-    if (f.includes('r')) this.quad([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], color, type, uv(d));
-    if (f.includes('l')) this.quad([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], color, type, uv(d));
+    if (f.includes('f')) this.quad([x0, y, z1], [x1, y, z1], [x1, y1, z1], [x0, y1, z1], color, type, uv(w), ex);
+    if (f.includes('b')) this.quad([x1, y, z0], [x0, y, z0], [x0, y1, z0], [x1, y1, z0], color, type, uv(w), ex);
+    if (f.includes('r')) this.quad([x1, y, z1], [x1, y, z0], [x1, y1, z0], [x1, y1, z1], color, type, uv(d), ex);
+    if (f.includes('l')) this.quad([x0, y, z0], [x0, y, z1], [x0, y1, z1], [x0, y1, z0], color, type, uv(d), ex);
     const tt = o.topType ?? (o.bay ? S.paint : type);
     if (f.includes('t')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], o.top ?? color, tt);
     if (f.includes('u')) this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], color, tt);
@@ -101,6 +112,13 @@ export class MeshBuilder {
   solid(x: number, y: number, z: number, w: number, h: number, d: number): this {
     this.solids.push(this.tx + x * this.c + z * this.s, this.ty + y + h / 2, this.tz - x * this.s + z * this.c, w / 2, h / 2, d / 2, this.yaw);
     return this;
+  }
+  /** Places a shared object. `solids` are boxes [x, y, z, w, h, d] in the object's own space. */
+  prop(kind: number, solids: readonly (readonly number[])[], x: number, y: number, z: number, yaw = 0, color = 0xffffff): this {
+    this.push(x, y, z, yaw);
+    this.props.push(kind, this.tx, this.ty, this.tz, this.yaw, color);
+    for (const q of solids) this.solid(q[0]!, q[1]!, q[2]!, q[3]!, q[4]!, q[5]!);
+    return this.pop();
   }
   /** Visible box that also blocks the player. */
   wall(x: number, y: number, z: number, w: number, h: number, d: number, color: number, type: number = S.paint, o = {}): this { return this.box(x, y, z, w, h, d, color, type, o).solid(x, y, z, w, h, d); }

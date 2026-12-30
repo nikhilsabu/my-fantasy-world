@@ -1,5 +1,5 @@
 import { type BuildCtx, compound, CONCRETE, foundation, PAINT, parapet, roofClutter, S, TILE } from '../kit';
-import { truck } from '../../vehicles/cars/models';
+import { truck } from '../../infrastructure/props';
 
 export function warehouse(ctx: BuildCtx, w: number, d: number): void {
   const { b, rng, lod } = ctx, W = w * 0.8, D = d * 0.68, h = rng.range(7, 11), col = rng.pick([0xb9c4c6, 0x9fb0b4, 0xd0c8b4, 0x8fa3a8, 0xc2b39a]);

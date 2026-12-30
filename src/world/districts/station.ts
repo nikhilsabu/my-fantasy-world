@@ -1,8 +1,8 @@
 import { sign, S } from '../../buildings/kit';
 import type { MeshBuilder } from '../generation/MeshBuilder';
 import { RAIL, STATION } from '../../infrastructure/railway/railMesh';
-import { stall } from '../../infrastructure/roads/roadMesh';
-import { auto, parkedCar, twoWheeler } from '../../vehicles/cars/models';
+import { stall } from '../../infrastructure/props';
+import { auto, parkedCar, twoWheeler } from '../../infrastructure/props';
 import { bus } from '../../vehicles/buses/models';
 import { COACH_PITCH, coach, loco } from '../../vehicles/trains/models';
 import type { SiteCtx } from '../../buildings/public/sites';
@@ -227,7 +227,7 @@ export function busStand({ b, rng, lod, ground, plants, glow }: SiteCtx): void {
     for (const [x0, x1] of [[X0, -222], [-206, -124], [-108, X1]] as const) b.wall((x0 + x1) / 2, 0, Z0 + 0.6, x1 - x0, 1, 0.3, 0xc2352b).box((x0 + x1) / 2, 1, Z0 + 0.6, x1 - x0, 0.12, 0.45, 0xefe6d4);
     b.wall(X0 + 0.3, 0, (Z0 + Z1) / 2, 0.3, 1.8, Z1 - Z0, 0xe4dccb).wall((X0 + X1) / 2, 0, Z1 - 0.3, X1 - X0, 1.8, 0.3, 0xe4dccb).wall(X1 - 0.3, 0, (Z0 + 40 + Z1) / 2, 0.3, 1.8, Z1 - Z0 - 40, 0xe4dccb);
     for (const x of [-214, -116]) { b.push(x, 0, Z0 + 1, Math.PI); for (const q of [-7.6, 7.6]) b.wall(q, 0, 0, 0.8, 5.8, 0.8, 0xc2352b); b.box(0, 5, 0, 16, 1.4, 0.5, 0xefe6d4); sign(b, 'busstand', 0, 5.05, 0.34, 5.4, 1.3, false); b.pop(); }
-    for (let x = -200; x < -126; x += 9) plants.broad.push(x, g, Z0 + 5, rng.range(0, 6), rng.range(0.45, 0.6), rng.next());
+    for (let x = -200; x < -126; x += 9) plants.mango.push(x, g, Z0 + 5, rng.range(0, 6), rng.range(0.45, 0.6), rng.next());
     b.wall(-165, 0, Z0 + 5, 78, 0.3, 5, 0xd9d5c9, S.paint, { top: 0x6f8a45, topType: S.leaf });
     if (lod === 0) for (let i = 0; i < 13; i++) if (rng.chance(0.85)) { b.push(-101, 0.08, 62 + i * 3.1, rng.range(-0.06, 0.06)); auto(b); b.pop(); }
     for (const [x, z] of [[-226, 92], [-104, 104], [-226, 168], [-165, 176], [-198, 84], [-130, 84]] as const) { b.push(x, 0, z).cyl(0, 0, 0, 0.16, 0.1, 11, 0x8b9196, S.paint, 6, false).box(0, 11, 0, 1.9, 0.18, 0.5, 0xffe2b0, S.lamp).solid(0, 0, 0, 0.4, 6, 0.4).pop(); glow.push(x, g + 0.12, z, 18); }

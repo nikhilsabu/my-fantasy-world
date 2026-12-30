@@ -1,16 +1,32 @@
 import { ARTERIALS, DISTRICTS, ROUNDABOUTS, type NamedRoad, type Rect } from '../../config/masterplan';
-import { ROADS, type RoadClass } from '../../config/roadClasses';
+import { HIGHWAY, ROADS, type RoadClass } from '../../config/roadClasses';
 import { WORLD } from '../../config/world';
 import { distToLine, lengths, pointAt, resample, smoothLine, type V2 } from '../../utils/spline';
 import { Rng } from '../../utils/rng';
 
 /** A sampled point on a road. `e` is height above the natural ground line. */
 export interface RoadSample { x: number; z: number; y: number; e: number; deck: boolean }
-export interface RoadEdge { id: number; a: number; b: number; cls: RoadClass; name: string; pts: RoadSample[]; len: number; trimA: number; trimB: number; level: boolean }
-export interface RoadNode { id: number; x: number; z: number; y: number; edges: number[]; roundabout: number; signal: boolean }
-export interface RoadGraph { nodes: RoadNode[]; edges: RoadEdge[] }
+export interface RoadEdge { id: number; a: number; b: number; cls: RoadClass; name: string; pts: RoadSample[]; len: number; trimA: number; trimB: number; level: boolean;
+  /** Stretches under or over other traffic where no pier may stand. */
+  over?: { s: number; half: number }[];
+  /** Openings in the kerb or barrier, by side (+1 is right of the direction of the line). */
+  gaps?: { side: 1 | -1; s0: number; s1: number }[];
+}
+export interface RoadNode {
+  id: number; x: number; z: number; y: number; edges: number[]; roundabout: number; signal: boolean;
+  /** Turning circle radius where a road ends on purpose. */
+  bulb: number;
+  /** A service road that ends by merging into the highway. */
+  merge?: boolean;
+}
+/** A paved connection between the highway and its service road. */
+export interface Slip { hw: number; hs: number; svc: number; ss: number; side: 1 | -1; kind: 'gap' | 'taper'; len: number; /** direction of travel along the highway line */ dir: 1 | -1; exit: boolean }
+export interface RoadGraph { nodes: RoadNode[]; edges: RoadEdge[]; slips: Slip[] }
 
-interface Road { id: string; name: string; cls: RoadClass; line: V2[]; s: Float64Array; e: Float64Array; level: boolean; nodes: { s: number; node: number }[] }
+interface Road { id: string; name: string; cls: RoadClass; line: V2[]; s: Float64Array; e: Float64Array; level: boolean; nodes: { s: number; node: number }[];
+  spans: { s0: number; s1: number }[]; fills: { s0: number; s1: number }[]; over: { s: number; half: number }[]; gaps: { side: 1 | -1; s0: number; s1: number }[];
+  /** For service roads: which side of the highway, and which ends merge into it. */
+  svc?: 1 | -1; mergeA?: boolean; mergeB?: boolean; underpass?: boolean }
 interface Crossing { road: Road; s: number; other: Road; so: number; angle: number }
 
 export interface NetworkContext {
@@ -22,7 +38,7 @@ export interface NetworkContext {
 }
 
 const RAIL_CLEAR = 8.6, DECK_MIN = 8.6;
-const GRADE: Record<RoadClass, number> = { nh: 0.045, main: 0.062, city: 0.066, street: 0.08, village: 0.08 };
+const GRADE: Record<RoadClass, number> = { nh: 0.045, main: 0.062, service: 0.066, city: 0.066, street: 0.08, village: 0.08 };
 
 function crossings(a: Road, b: Road): Crossing[] {
   const out: Crossing[] = [];
@@ -47,13 +63,13 @@ function crossings(a: Road, b: Road): Crossing[] {
 }
 
 const makeRoad = (id: string, name: string, cls: RoadClass, line: V2[], level = false): Road =>
-  ({ id, name, cls, line, s: lengths(line), e: new Float64Array(line.length), level, nodes: [] });
+  ({ id, name, cls, line, s: lengths(line), e: new Float64Array(line.length), level, nodes: [], spans: [], fills: [], over: [], gaps: [] });
 
 const elevAt = (r: Road, s: number) => { const p = pointAt(r.line, r.s, s); return r.e[p.i]! + (r.e[p.i + 1]! - r.e[p.i]!) * p.t; };
 
 /** Raises a road over the railway and the river with graded approaches. */
-function profile(road: Road, ctx: NetworkContext, railRoad: Road): void {
-  const need: { s: number; half: number; y: number }[] = [];
+function profile(road: Road, ctx: NetworkContext, railRoad: Road, extra: { s: number; half: number; y: number }[] = []): void {
+  const need = [...extra];
   if (!road.level) for (const c of crossings(road, railRoad)) {
     const p = pointAt(road.line, road.s, c.s);
     const wide = Math.abs(p.z) < 470 && Math.abs(p.x - 64) < 60 ? 32 : 13;
@@ -74,6 +90,107 @@ function profile(road: Road, ctx: NetworkContext, railRoad: Road): void {
     for (let k = -w; k <= w; k++) { const v = raw[i + k]; if (v !== undefined) { t += v; c++; } }
     return Math.max(0, t / c - 0.02);
   });
+}
+
+/** Two-way service roads either side of the highway, broken where it climbs to the river bridge. */
+function serviceRoads(nh: Road): Road[] {
+  const out: Road[] = [], total = nh.s[nh.s.length - 1]!;
+  const cuts: [number, number][] = [];
+  nh.e.forEach((e, i) => { if (e > 0.1) { const s = nh.s[i]!, l = cuts[cuts.length - 1]; if (l && s - l[1] < 20) l[1] = s; else cuts.push([s, s]); } });
+  for (const side of [-1, 1] as const) {
+    let from = 0;
+    for (const [a, b] of [...cuts, [total, total] as [number, number]]) {
+      const s0 = from, s1 = a === total ? total : a - HIGHWAY.taper - 6;
+      if (s1 - s0 > 150) {
+        const n = Math.round((s1 - s0) / 8), line: V2[] = [];
+        for (let i = 0; i <= n; i++) { const p = pointAt(nh.line, nh.s, s0 + ((s1 - s0) * i) / n), k = Math.min(p.i + 1, nh.line.length - 1), q = nh.line[k]!, o = nh.line[Math.max(0, k - 2)]!, l = Math.hypot(q.x - o.x, q.z - o.z); line.push({ x: p.x - ((q.z - o.z) / l) * side * HIGHWAY.service, z: p.z + ((q.x - o.x) / l) * side * HIGHWAY.service }); }
+        const r = makeRoad(`service${side}${out.length}`, `${nh.name} Service Road`, 'service', line);
+        r.svc = side; r.mergeA = s0 > 0; r.mergeB = s1 < total; out.push(r);
+      }
+      from = b + HIGHWAY.taper + 6;
+    }
+  }
+  return out;
+}
+
+/**
+ * Streets are cut from district grids, so many first stop at a district border.
+ * Each loose end is carried on with a curve to the nearest road or loose end it
+ * can reach; short stubs that reach nothing are removed.
+ */
+function joinLooseEnds(roads: Road[], fixed: number, ctx: NetworkContext, addNode: (x: number, z: number) => number): void {
+  type End = { r: Road; end: 0 | 1; x: number; z: number; dx: number; dz: number };
+  const loose = (r: Road): End[] => ([0, 1] as const).flatMap((end) => {
+    const L = r.s[r.s.length - 1]!, at = end ? L : 0;
+    if (r.nodes.some((n) => Math.abs(n.s - at) < 12)) return [];
+    const p = r.line[end ? r.line.length - 1 : 0]!, q = r.line[end ? Math.max(0, r.line.length - 4) : Math.min(3, r.line.length - 1)]!, l = Math.hypot(p.x - q.x, p.z - q.z) || 1;
+    return Math.max(Math.abs(p.x), Math.abs(p.z)) > WORLD.half - 40 ? [] : [{ r, end, x: p.x, z: p.z, dx: (p.x - q.x) / l, dz: (p.z - q.z) / l }];
+  });
+  const curve = (a: End, bx: number, bz: number, tx: number, tz: number): V2[] => {
+    const d = Math.hypot(bx - a.x, bz - a.z), k = d * 0.9, n = Math.max(3, Math.round(d / 7));
+    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2; return { x: h0 * a.x + h1 * a.dx * k + h2 * bx + h3 * tx * k, z: h0 * a.z + h1 * a.dz * k + h2 * bz + h3 * tz * k }; });
+  };
+  const free = (line: V2[], skip: Road[], tail: number) => {
+    const s = lengths(line), L = s[s.length - 1]!;
+    if (L > 260) return false;
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i]!, a = line[i - 1]!, c = line[i + 1];
+      if (c) { const u = Math.atan2(p.z - a.z, p.x - a.x), v = Math.atan2(c.z - p.z, c.x - p.x); if (Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))) > 0.5) return false; }
+      if (L - s[i]! < tail) continue;
+      if (ctx.blocked(p.x, p.z) || ctx.river(p.x, p.z) < 30) return false;
+      for (const o of roads) { if (skip.includes(o) && s[i]! < 30) continue; const f = o.line[0]!, e = o.line[o.line.length - 1]!; if (p.x < Math.min(f.x, e.x) - 260 || p.x > Math.max(f.x, e.x) + 260 || p.z < Math.min(f.z, e.z) - 260 || p.z > Math.max(f.z, e.z) + 260) continue; if (distToLine(o.line, p.x, p.z).d < ROADS[o.cls].half + 15) return false; }
+    }
+    return true;
+  };
+  const extend = (r: Road, end: 0 | 1, line: V2[]) => {
+    const add = line.slice(1), old = r.s[r.s.length - 1]!;
+    if (end) r.line.push(...add); else r.line.unshift(...add.reverse());
+    r.s = lengths(r.line); r.e = new Float64Array(r.line.length);
+    if (!end) { const by = r.s[r.s.length - 1]! - old; for (const n of r.nodes) n.s += by; }
+  };
+  for (const a of roads.slice(fixed).flatMap(loose)) {
+    if (!loose(a.r).some((q) => q.end === a.end)) continue;
+    const options: { cost: number; line: V2[]; done: () => void }[] = [];
+    for (const o of roads) {
+      if (o === a.r || o.cls === 'nh') continue;
+      // Another loose end, met head on.
+      if (roads.indexOf(o) >= fixed) for (const b of loose(o)) {
+        const d = Math.hypot(b.x - a.x, b.z - a.z);
+        if (d > 230 || d < 10) continue;
+        const ux = (b.x - a.x) / d, uz = (b.z - a.z) / d;
+        if (ux * a.dx + uz * a.dz < 0.35 || ux * b.dx + uz * b.dz > -0.35) continue;
+        const line = curve(a, b.x, b.z, -b.dx, -b.dz);
+        options.push({ cost: d * 0.8, line, done: () => { extend(a.r, a.end, line); const id = addNode(b.x, b.z); a.r.nodes.push({ s: a.end ? a.r.s[a.r.s.length - 1]! : 0, node: id }); o.nodes.push({ s: b.end ? o.s[o.s.length - 1]! : 0, node: id }); } });
+      }
+      const f = o.line[0]!, e = o.line[o.line.length - 1]!, total = o.s[o.s.length - 1]!;
+      if (a.x < Math.min(f.x, e.x) - 460 || a.x > Math.max(f.x, e.x) + 460 || a.z < Math.min(f.z, e.z) - 460 || a.z > Math.max(f.z, e.z) + 460) continue;
+      for (let so = 32; so < total - 32; so += 13) {
+        const p = pointAt(o.line, o.s, so), d = Math.hypot(p.x - a.x, p.z - a.z);
+        if (d > 200 || d < 18) continue;
+        const ux = (p.x - a.x) / d, uz = (p.z - a.z) / d, side = Math.sign(-p.dz * (a.x - p.x) + p.dx * (a.z - p.z)) || 1;
+        // Arrive square to the road being joined.
+        const tx = p.dz * side, tz = -p.dx * side;
+        if (ux * a.dx + uz * a.dz < 0.3 || ux * tx + uz * tz < 0.4 || o.nodes.some((n) => Math.abs(n.s - so) < 42) || elevAt(o, so) > 0.6 || o.gaps.some((g) => so > g.s0 - 16 && so < g.s1 + 16)) continue;
+        const line = curve(a, p.x, p.z, tx, tz);
+        options.push({ cost: d * (1.6 - 0.6 * (ux * a.dx + uz * a.dz)), line, done: () => { extend(a.r, a.end, line); const id = addNode(p.x, p.z); a.r.nodes.push({ s: a.end ? a.r.s[a.r.s.length - 1]! : 0, node: id }); o.nodes.push({ s: so, node: id }); } });
+      }
+    }
+    options.sort((p, q) => p.cost - q.cost);
+    for (const o of options.slice(0, 14)) if (free(o.line, [a.r], 26)) { o.done(); break; }
+  }
+  // Trim or drop what still leads nowhere.
+  for (let i = roads.length - 1; i >= fixed; i--) {
+    const r = roads[i]!;
+    for (const q of loose(r)) {
+      const L = r.s[r.s.length - 1]!, last = q.end ? Math.max(0, ...r.nodes.map((n) => n.s)) : Math.min(L, ...r.nodes.map((n) => n.s));
+      if ((q.end ? L - last : last) < 95 && r.nodes.length > 1) {
+        const k = r.s.findIndex((s) => s >= last - 0.01);
+        if (q.end) { r.line = r.line.slice(0, k + 1); r.e = r.e.slice(0, k + 1); r.s = lengths(r.line); }
+        else { r.line = r.line.slice(k); r.e = r.e.slice(k); const by = r.s[k]!; r.s = lengths(r.line); for (const n of r.nodes) n.s -= by; }
+      }
+    }
+    if (r.nodes.length < 2 && r.s[r.s.length - 1]! < 95) roads.splice(i, 1);
+  }
 }
 
 const inRects = (rects: Rect[], x: number, z: number, m = 0) => rects.some((r) => x >= r[0] - m && z >= r[1] - m && x <= r[2] + m && z <= r[3] + m);
@@ -119,18 +236,20 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
   const addNode = (x: number, z: number) => nodes.push({ x, z }) - 1;
   const nearNode = (r: Road, s: number, tol: number) => r.nodes.find((n) => Math.abs(n.s - s) < tol);
 
-  // 1. Named corridors. Every crossing at grade becomes a junction.
-  for (const a of ARTERIALS as NamedRoad[]) {
-    const r = makeRoad(a.id, a.name, a.cls, smoothLine(a.pts, 8), a.level);
-    profile(r, ctx, railRoad);
-    roads.push(r);
-  }
-  for (const r of roads) for (const end of [0, 1] as const) {
+  // 1. Named corridors. Every crossing at grade becomes a junction, except on the highway.
+  for (const a of ARTERIALS as NamedRoad[]) { const r = makeRoad(a.id, a.name, a.cls, smoothLine(a.pts, 8), a.level); r.underpass = a.underpass; roads.push(r); }
+  const nh = roads.find((r) => r.cls === 'nh')!;
+  profile(nh, ctx, railRoad);
+  roads.push(...serviceRoads(nh));
+  for (const r of roads) if (r !== nh && !r.svc) for (const end of [0, 1] as const) {
     const p = r.line[end ? r.line.length - 1 : 0]!;
     if (Math.max(Math.abs(p.x), Math.abs(p.z)) > WORLD.half - 20) continue;
     let best: { o: Road; d: number; s: number } | null = null;
-    for (const o of roads) if (o !== r) {
+    const from = r.line[end ? r.line.length - 8 : 7]!;
+    for (const o of roads) if (o !== r && o !== nh) {
       const q = distToLine(o.line, p.x, p.z);
+      // Of the two service roads, take the one on this road's own side of the highway.
+      if (o.svc && distToLine(o.line, from.x, from.z).d > distToLine(nh.line, from.x, from.z).d) continue;
       if (q.d < 45 && (!best || q.d < best.d)) best = { o, d: q.d, s: o.s[q.i]! + q.t * (o.s[q.i + 1]! - o.s[q.i]!) };
     }
     if (!best) continue;
@@ -145,14 +264,48 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
     if (!ex) best.o.nodes.push({ s: best.s, node: id });
     r.nodes.push({ s, node: id });
   }
+  // Grade separation: the highway rises over every road that crosses it.
+  const need: { s: number; half: number; y: number }[] = [];
+  for (const r of roads) if (r !== nh && !r.svc) for (const c of crossings(nh, r)) {
+    const p = pointAt(nh.line, nh.s, c.s), below = ROADS[r.cls].half + ROADS[r.cls].footpath, half = (below + 1.5) / Math.max(0.5, Math.sin(c.angle)) + ROADS.nh.half / Math.tan(Math.max(0.6, c.angle));
+    need.push({ s: c.s, half: half + 4, y: ctx.smooth(p.x, p.z) + HIGHWAY.clearance + HIGHWAY.deck });
+    nh.over.push({ s: c.s, half });
+    if (r.underpass) { nh.spans.push({ s0: c.s - half, s1: c.s + half }); nh.fills.push({ s0: c.s - 400, s1: c.s + 400 }); }
+    else nh.spans.push({ s0: c.s - HIGHWAY.viaduct, s1: c.s + HIGHWAY.viaduct });
+  }
+  for (const r of roads) if (!r.svc) profile(r, ctx, railRoad, r === nh ? need : []);
+  // Slip roads: leave before a crossing, join after it, on both carriageways.
+  const slipAt = (at: number, side: 1 | -1, exit: boolean) => {
+    const half = HIGHWAY.slip / 2;
+    if (at - half < 60 || at + half > nh.s[nh.s.length - 1]! - 60 || elevAt(nh, at - half) > 0.25 || elevAt(nh, at + half) > 0.25) return;
+    const p = pointAt(nh.line, nh.s, at), svc = roads.find((r) => r.svc === side && distToLine(r.line, p.x, p.z).d < HIGHWAY.service + 3);
+    if (!svc) return;
+    const q = distToLine(svc.line, p.x, p.z), ss = svc.s[q.i]! + q.t * (svc.s[q.i + 1]! - svc.s[q.i]!);
+    if (ss < 40 || ss > svc.s[svc.s.length - 1]! - 40 || svc.nodes.some((n) => Math.abs(n.s - ss) < half + 22) || nh.gaps.some((g) => g.side === side && Math.abs((g.s0 + g.s1) / 2 - at) < HIGHWAY.slip + 30)) return;
+    nh.gaps.push({ side, s0: at - half, s1: at + half }); svc.gaps.push({ side: -side as 1 | -1, s0: ss - half, s1: ss + half });
+    // Traffic keeps left: the -1 side runs along the line, the +1 side against it.
+    slips.push({ road: nh, s: at, svc, ss, side, kind: 'gap', len: HIGHWAY.slip, exit });
+  };
+  const slips: { road: Road; s: number; svc: Road; ss: number; side: 1 | -1; kind: 'gap' | 'taper'; len: number; exit: boolean }[] = [];
   for (let i = 0; i < roads.length; i++) for (let j = i + 1; j < roads.length; j++) for (const c of crossings(roads[i]!, roads[j]!)) {
-    if (Math.abs(elevAt(c.road, c.s) - elevAt(c.other, c.so)) > 5) continue;
+    if (c.road === nh || c.other === nh || Math.abs(elevAt(c.road, c.s) - elevAt(c.other, c.so)) > 5) continue;
     const n1 = nearNode(c.road, c.s, 24), n2 = nearNode(c.other, c.so, 24);
     if (n1 && n2) continue;
     const p = pointAt(c.road.line, c.road.s, c.s);
     const id = n1?.node ?? n2?.node ?? addNode(p.x, p.z);
     if (!n1) c.road.nodes.push({ s: c.s, node: id });
     if (!n2) c.other.nodes.push({ s: c.so, node: id });
+  }
+  for (const n of need) { const ramp = n.y / GRADE.nh + 45; for (const side of [-1, 1] as const) for (const k of [-1, 1] as const) slipAt(n.s + k * ramp, side, (k < 0) === (side < 0)); }
+  for (const r of roads) if (r.svc) for (const n of [...r.nodes]) {
+    const p = pointAt(r.line, r.s, n.s), q = distToLine(nh.line, p.x, p.z), at = nh.s[q.i]! + q.t * (nh.s[q.i + 1]! - nh.s[q.i]!);
+    for (const k of [-1, 1] as const) slipAt(at + k * 78, r.svc, (k < 0) === (r.svc < 0));
+  }
+  // Where a service road stops short of the river it narrows into the highway.
+  for (const r of roads) if (r.svc) for (const end of [0, 1] as const) if (end ? r.mergeB : r.mergeA) {
+    const p = r.line[end ? r.line.length - 1 : 0]!, q = distToLine(nh.line, p.x, p.z), at = nh.s[q.i]! + q.t * (nh.s[q.i + 1]! - nh.s[q.i]!), t = HIGHWAY.taper;
+    nh.gaps.push({ side: r.svc, s0: end ? at : at - t, s1: end ? at + t : at });
+    slips.push({ road: nh, s: end ? at + t / 2 : at - t / 2, svc: r, ss: end ? r.s[r.s.length - 1]! : 0, side: r.svc, kind: 'taper', len: t, exit: (end === 0) === (r.svc < 0) });
   }
   const arterialCount = roads.length;
 
@@ -164,12 +317,15 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
     const total = base.s[base.s.length - 1]!;
     const hits = roads.flatMap((o) => crossings(base, o)).sort((a, b) => a.s - b.s);
     const good = (c: Crossing) => {
+      // Streets meet the service road, never the highway itself.
+      if (c.other.cls === 'nh') return false;
+      if (c.other.gaps.some((g) => c.so > g.s0 - 16 && c.so < g.s1 + 16)) return false;
       if (elevAt(c.other, c.so) > 0.9 || c.angle < 0.75) return false;
       const end = c.other.s[c.other.s.length - 1]!;
       if (c.so < 30 || c.so > end - 30) return false;
       return !c.other.nodes.some((n) => Math.abs(n.s - c.so) < 42);
     };
-    const under = (c: Crossing) => elevAt(c.other, c.so) > 7;
+    const under = (c: Crossing) => c.other.cls !== 'nh' && elevAt(c.other, c.so) > 7;
     const stops = [{ s: 0, c: null as Crossing | null }, ...hits.filter((h) => !under(h)).map((c) => ({ s: c.s, c })), { s: total, c: null }];
     const accepted: { s0: number; s1: number; c0: Crossing | null; c1: Crossing | null }[] = [];
     for (let k = 0; k < stops.length - 1; k++) {
@@ -178,8 +334,10 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
       if (!ga && !gb) continue;
       let s0 = A.s, s1 = B.s;
       if (s1 - s0 < 46) continue;
-      if (!ga) s0 += 26;
-      if (!gb) s1 -= 26;
+      const short = (c: Crossing | null) => 26 / Math.max(0.3, c ? Math.sin(c.angle) : 1);
+      if (!ga) s0 += short(A.c);
+      if (!gb) s1 -= short(B.c);
+      if (s1 - s0 < 40) continue;
       // Walk from the good end until the land runs out.
       const ok = (s: number) => {
         const p = pointAt(base.line, base.s, s);
@@ -236,21 +394,26 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
     return accepted.length === 0;
   });
 
+  joinLooseEnds(roads, arterialCount, ctx, addNode);
+
   // 3. Split roads into graph edges.
-  const graph: RoadGraph = { nodes: nodes.map((p, id) => ({ id, x: p.x, z: p.z, y: ctx.smooth(p.x, p.z), edges: [], roundabout: 0, signal: false })), edges: [] };
+  const fresh = (id: number, p: V2): RoadNode => ({ id, x: p.x, z: p.z, y: ctx.smooth(p.x, p.z), edges: [], roundabout: 0, signal: false, bulb: 0 });
+  const graph: RoadGraph = { nodes: nodes.map((p, id) => fresh(id, p)), edges: [], slips: [] };
   const cutLine = (r: Road, s0: number, s1: number): RoadSample[] => {
     const n = Math.max(1, Math.round((s1 - s0) / 8));
     return Array.from({ length: n + 1 }, (_, i) => {
       const p = pointAt(r.line, r.s, s0 + ((s1 - s0) * i) / n);
       const e = r.e[p.i]! + (r.e[p.i + 1]! - r.e[p.i]!) * p.t;
-      return { x: p.x, z: p.z, y: ctx.smooth(p.x, p.z) + e, e, deck: ctx.river(p.x, p.z) < 7 };
+      const at = s0 + ((s1 - s0) * i) / n, inside = (l: { s0: number; s1: number }[]) => l.some((q) => at >= q.s0 - 0.5 && at <= q.s1 + 0.5);
+      return { x: p.x, z: p.z, y: ctx.smooth(p.x, p.z) + e, e, deck: ctx.river(p.x, p.z) < 7 || inside(r.spans) || (e > 6.2 && !inside(r.fills)) };
     });
   };
+  const placed = new Map<Road, { id: number; s0: number; s1: number }[]>();
   roads.forEach((r, ri) => {
     r.nodes.sort((a, b) => a.s - b.s);
     const total = r.s[r.s.length - 1]!;
-    if (!r.nodes.length || r.nodes[0]!.s > 12) { const p = r.line[0]!; r.nodes.unshift({ s: 0, node: graph.nodes.push({ id: graph.nodes.length, x: p.x, z: p.z, y: ctx.smooth(p.x, p.z), edges: [], roundabout: 0, signal: false }) - 1 }); }
-    if (r.nodes[r.nodes.length - 1]!.s < total - 12) { const p = r.line[r.line.length - 1]!; r.nodes.push({ s: total, node: graph.nodes.push({ id: graph.nodes.length, x: p.x, z: p.z, y: ctx.smooth(p.x, p.z), edges: [], roundabout: 0, signal: false }) - 1 }); }
+    if (!r.nodes.length || r.nodes[0]!.s > 12) { const n = fresh(graph.nodes.length, r.line[0]!); n.merge = r.mergeA; r.nodes.unshift({ s: 0, node: graph.nodes.push(n) - 1 }); }
+    if (r.nodes[r.nodes.length - 1]!.s < total - 12) { const n = fresh(graph.nodes.length, r.line[r.line.length - 1]!); n.merge = r.mergeB; r.nodes.push({ s: total, node: graph.nodes.push(n) - 1 }); }
     for (let i = 0; i < r.nodes.length - 1; i++) {
       const A = r.nodes[i]!, B = r.nodes[i + 1]!;
       if (A.node === B.node || B.s - A.s < 4) continue;
@@ -259,11 +422,17 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
       pts[0] = { ...pts[0]!, x: na.x, z: na.z }; pts[pts.length - 1] = { ...pts[pts.length - 1]!, x: nb.x, z: nb.z };
       na.y = Math.max(na.y, pts[0]!.y); nb.y = Math.max(nb.y, pts[pts.length - 1]!.y);
       const id = graph.edges.length;
-      graph.edges.push({ id, a: A.node, b: B.node, cls: r.cls, name: r.name, pts, len: lengths(pts)[pts.length - 1]!, trimA: 0, trimB: 0, level: r.level && ri < arterialCount });
+      graph.edges.push({ id, a: A.node, b: B.node, cls: r.cls, name: r.name, pts, len: lengths(pts)[pts.length - 1]!, trimA: 0, trimB: 0, level: r.level && ri < arterialCount,
+        over: r.over.filter((o) => o.s > A.s - 60 && o.s < B.s + 60).map((o) => ({ s: o.s - A.s, half: o.half })), gaps: r.gaps.filter((g) => g.s1 > A.s && g.s0 < B.s).map((g) => ({ side: g.side, s0: g.s0 - A.s, s1: g.s1 - A.s })) });
+      (placed.get(r) ?? placed.set(r, []).get(r)!).push({ id, s0: A.s, s1: B.s });
       na.edges.push(id); nb.edges.push(id);
     }
   });
 
+  for (const q of slips) {
+    const h = placed.get(q.road)?.find((e) => q.s >= e.s0 && q.s <= e.s1), v = placed.get(q.svc)?.find((e) => q.ss >= e.s0 && q.ss <= e.s1);
+    if (h && v) graph.slips.push({ hw: h.id, hs: q.s - h.s0, svc: v.id, ss: q.ss - v.s0, side: q.side, kind: q.kind, len: q.len, dir: -q.side as 1 | -1, exit: q.exit });
+  }
   levelJunctions(graph);
   keepMainComponent(graph);
   for (const rb of ROUNDABOUTS) {
@@ -271,6 +440,8 @@ export function buildRoadNetwork(seed: string, ctx: NetworkContext): RoadGraph {
     for (const n of graph.nodes) { const d = Math.hypot(n.x - rb.at[0], n.z - rb.at[1]); if (n.edges.length >= 3 && d < bd) { bd = d; best = n; } }
     if (best) best.roundabout = rb.r;
   }
+  // Any road that still ends inside the map gets a turning circle.
+  for (const n of graph.nodes) if (n.edges.length === 1 && !n.merge && Math.max(Math.abs(n.x), Math.abs(n.z)) < WORLD.half - 40) { const c = graph.edges[n.edges[0]!]!.cls; n.bulb = c === 'village' ? 6 : c === 'street' ? 7.5 : 10.5; }
   computeTrims(graph);
   return graph;
 }
@@ -293,11 +464,14 @@ function keepMainComponent(g: RoadGraph): void {
   const seen = new Uint8Array(g.nodes.length);
   const start = g.edges.find((e) => e.cls === 'nh')!.a;
   const stack = [start]; seen[start] = 1;
-  while (stack.length) { const n = g.nodes[stack.pop()!]!; for (const e of n.edges) for (const m of [g.edges[e]!.a, g.edges[e]!.b]) if (!seen[m]) { seen[m] = 1; stack.push(m); } }
+  const visit = (e: number) => { for (const m of [g.edges[e]!.a, g.edges[e]!.b]) if (!seen[m]) { seen[m] = 1; stack.push(m); } };
+  while (stack.length) for (const e of g.nodes[stack.pop()!]!.edges) { visit(e); for (const q of g.slips) if (q.hw === e) visit(q.svc); else if (q.svc === e) visit(q.hw); }
   const keep = g.edges.filter((e) => seen[e.a]);
   const nmap = new Map<number, number>();
   const nodes: RoadNode[] = [];
   g.nodes.forEach((n) => { if (seen[n.id] && n.edges.length) { nmap.set(n.id, nodes.length); nodes.push({ ...n, id: nodes.length, edges: [] }); } });
+  const emap = new Map(keep.map((e, id) => [e.id, id]));
+  g.slips = g.slips.filter((q) => emap.has(q.hw) && emap.has(q.svc)).map((q) => ({ ...q, hw: emap.get(q.hw)!, svc: emap.get(q.svc)! }));
   g.edges = keep.map((e, id) => { const a = nmap.get(e.a)!, b = nmap.get(e.b)!; nodes[a]!.edges.push(id); nodes[b]!.edges.push(id); return { ...e, id, a, b }; });
   g.nodes = nodes;
 }
@@ -314,16 +488,17 @@ export function edgeDir(g: RoadGraph, e: RoadEdge, node: number): V2 {
 function computeTrims(g: RoadGraph): void {
   for (const n of g.nodes) {
     const es = n.edges.map((i) => g.edges[i]!);
-    if (es.length < 2) continue;
+    if (es.length < 2) { if (n.bulb) { const e = es[0]!; if (e.a === n.id) e.trimA = n.bulb * 0.8; else e.trimB = n.bulb * 0.8; } continue; }
     const dirs = es.map((e) => edgeDir(g, e, n.id));
     es.forEach((e, i) => {
-      let t = es.length === 2 ? 0.5 : 3;
+      const R = es.length === 2 ? 0 : Math.min(ROADS[e.cls].corner, Math.max(...es.filter((o) => o !== e).map((o) => ROADS[o.cls].corner)));
+      let t = es.length === 2 ? 0.5 : R;
       if (n.roundabout) t = n.roundabout - 2;
       else es.forEach((o, j) => {
         if (i === j) return;
         const dot = dirs[i]!.x * dirs[j]!.x + dirs[i]!.z * dirs[j]!.z, sin = Math.sqrt(Math.max(0, 1 - dot * dot));
         const hi = ROADS[e.cls].half, ho = ROADS[o.cls].half;
-        if (sin > 0.25) t = Math.max(t, (ho + hi * Math.max(0, dot)) / sin + 3.5);
+        if (sin > 0.25) t = Math.max(t, (ho + hi * Math.max(0, dot)) / sin + R);
         else if (dot > 0) t = Math.max(t, 24);
       });
       t = Math.min(t, e.len * 0.45);
