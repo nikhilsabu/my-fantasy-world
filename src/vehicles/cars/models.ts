@@ -17,9 +17,9 @@ function skin(b: MeshBuilder, s: Section[], color: number, type: number = S.car)
     const p = s[i]!, q = s[i + 1]!, mid = (v: Section) => v[1] + (v[2] - v[1]) * 0.55, bulge = 0.035;
     for (const k of [-1, 1]) {
       const A: V3 = [k * p[3], p[1], p[0]], B: V3 = [k * q[3], q[1], q[0]], C: V3 = [k * (q[4] + bulge), mid(q), q[0]], D: V3 = [k * (p[4] + bulge), mid(p), p[0]], E: V3 = [k * q[4], q[2], q[0]], F: V3 = [k * p[4], p[2], p[0]];
-      if (k > 0) b.quad(B, A, D, C, color, type).quad(C, D, F, E, color, type); else b.quad(A, B, C, D, color, type).quad(D, C, E, F, color, type);
+      if (k > 0) b.quad(A, B, C, D, color, type).quad(D, C, E, F, color, type); else b.quad(B, A, D, C, color, type).quad(C, D, F, E, color, type);
     }
-    b.quad([-p[4], p[2], p[0]], [-q[4], q[2], q[0]], [q[4], q[2], q[0]], [p[4], p[2], p[0]], color, type);
+    b.quad([-p[4], p[2], p[0]], [p[4], p[2], p[0]], [q[4], q[2], q[0]], [-q[4], q[2], q[0]], color, type);
   }
   const f = s[0]!, r = s[s.length - 1]!;
   const cap = (v: Section, d: number) => { const m = v[1] + (v[2] - v[1]) * 0.55; if (d > 0) b.quad([-v[3], v[1], v[0]], [v[3], v[1], v[0]], [v[4], m, v[0]], [-v[4], m, v[0]], color, type).quad([-v[4], m, v[0]], [v[4], m, v[0]], [v[4], v[2], v[0]], [-v[4], v[2], v[0]], color, type); else b.quad([v[3], v[1], v[0]], [-v[3], v[1], v[0]], [-v[4], v[2], v[0]], [v[4], v[2], v[0]], color, type); };
@@ -45,7 +45,7 @@ export function car(b: MeshBuilder, kind: 0 | 1 | 2 | 3): void {
     for (const z of [(z0 + z1) / 2 + 0.02, z0 + 0.35]) b.box(s * (a + 0.028), lift + 0.12, z, 0.015, belt - lift - 0.16, 0.014, 0x15171a, S.paint, { faces: 'rl' });
     b.box(s * (a + 0.02), lift + 0.02, 0, 0.03, 0.1, L * 0.5, 0x1b1c1e, S.paint, { faces: 'rl' });
     b.box(s * (a - 0.3), belt - 0.4, F - 0.045, 0.36, 0.15, 0.1, 0xe8ecec, S.glass, { faces: 'fr' + 'lt' }).box(s * (a - 0.24), belt - 0.34, -F + 0.05, 0.24, 0.26, 0.12, 0x9c1212, S.glass, { faces: 'brlt' });
-    for (const z of [L * 0.31, -L * 0.31]) b.drum(s * (a - 0.13), 0.31, z, 0.4, 0.24, 0x0c0d0e, 12).drum(s * (a - 0.1), 0.31, z, 0.31, 0.24, 0x17181a, 12);
+    for (const z of [L * 0.31, -L * 0.31]) b.drum(s * (a - 0.08), 0.35, z, 0.36, 0.24, 0x0c0d0e, 14).drum(s * (a - 0.07), 0.3, z, 0.3, 0.26, 0x1d1e20, 14);
     b.mark = 1;
   }
   b.mark = 0;

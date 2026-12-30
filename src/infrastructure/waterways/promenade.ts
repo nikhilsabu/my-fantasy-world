@@ -40,7 +40,7 @@ export function promenade(c: SiteCtx, river: (x: number, z: number) => number, m
   for (const [s, k] of [[0, -1], [total, 1]] as const) on(s, W / 2, () => b.box(k * 0.05, -4, 0, 0.1, 4, W, 0x857c6e, S.stone, { faces: 'rl' }));
 
   // Places where the railing opens.
-  const sAt = (x: number) => { const i = line.findIndex((p) => p.x >= x); return line[i]!.s; }, bridge = sAt(P.bridge), decks = [total * 0.16, total * 0.45, total * 0.72], jetty = total * 0.3;
+  const sAt = (x: number) => { const i = Math.max(1, line.findIndex((p) => p.x >= x)), p = line[i - 1]!, q = line[i]!; return p.s + ((q.s - p.s) * (x - p.x)) / (q.x - p.x); }, bridge = sAt(P.bridge), decks = [total * 0.16, total * 0.45, total * 0.72], jetty = total * 0.3;
   const gaps: [number, number][] = [...decks.map((s): [number, number] => [s - 6, s + 6]), [jetty - 2, jetty + 2], [bridge - 2.1, bridge + 2.1]];
   const guard = (x0: number, z0: number, x1: number, z1: number) => { // Railing in the current frame.
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2)); b.push((x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));

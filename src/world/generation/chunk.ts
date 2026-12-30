@@ -1,4 +1,4 @@
-import { SITES } from '../../config/masterplan';
+import { SITES, type Teleport } from '../../config/masterplan';
 import { WORLD } from '../../config/world';
 import { HOMES } from '../../buildings/residential/homes';
 import { commercial, complex, fishmarket, hotel, hq, market, office, parking, petrol, workshop } from '../../buildings/commercial/shops';
@@ -22,6 +22,7 @@ import type { BaseLand } from '../terrain/base';
 import { coverAt, groundColor } from './landcover';
 import { MeshBuilder, type MeshData, S as SURF } from './MeshBuilder';
 import { OCC, type Occupancy } from './occupancy';
+import { buildTeleports } from './arrivals';
 import { heightAt, type Lot, type WorldPlan, riverMid } from './plan';
 
 export interface TerrainData { position: Float32Array; normal: Int8Array; color: Uint8Array; index: Uint32Array }
@@ -41,6 +42,7 @@ export class ChunkFactory {
   private river: (x: number, z: number) => number;
   private ground: (x: number, z: number) => number;
 
+  private arrivals: Teleport[] | null = null;
   constructor(private plan: WorldPlan, private occ: Occupancy, private land: BaseLand) {
     clearRoadCache();
     this.river = (x, z) => riverDist(plan.river, x, z);
@@ -73,10 +75,11 @@ export class ChunkFactory {
     const b = new MeshBuilder(ox, oz), rb = new RoadBuilder(ox, oz), walk: number[] = [], glow: number[] = [], plants = newPlants();
     const inChunk = (x: number, z: number) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
     const smooth = (x: number, z: number) => this.land.smooth(x, z), { plan } = this;
-    const lots = this.around(cx, cz), gates = this.gates(lots);
+    const lots = this.around(cx, cz), gates = this.gates(lots), arrivals = (this.arrivals ??= buildTeleports(plan));
     const ctx: StreetCtx = {
       g: plan.roads, rb, b, walk, glow, lod, ground: this.ground, river: this.river, inChunk, railDist: (x: number, z: number) => distToLine(plan.rail, x, z).d, metroDist: (x: number, z: number) => distToLine(plan.metro, x, z).d,
       entrance: (x, z, r) => gates.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r),
+      arrival: (x, z) => arrivals.some((t) => Math.hypot(t.x - x, t.z - z) < 13),
       use: (x, z) => { const l = lots.find((q) => inside(q, x, z, 2)); return !l ? 'open' : SHOPS.has(l.style) ? 'shops' : l.arch ? 'homes' : 'open'; },
     };
     const edges = this.edges.get(key) ?? [], nodes = this.nodes.get(key) ?? [];

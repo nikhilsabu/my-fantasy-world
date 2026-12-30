@@ -16,6 +16,8 @@ export interface StreetCtx extends RoadCtx {
   entrance(x: number, z: number, r: number): boolean;
   /** What stands behind the footpath here. */
   use(x: number, z: number): 'shops' | 'homes' | 'open';
+  /** True where players arrive in a district. Nothing parks there. */
+  arrival(x: number, z: number): boolean;
 }
 
 /** Everything that stands along one road. Spacing follows the road class; doors and gates are kept clear. */
@@ -74,7 +76,7 @@ export function furnish(c: StreetCtx, e: RoadEdge): void {
     let d = rng.range(10, 24);
     while (d < total - 12) {
       const q = spot(d, side, h + fp + 6), shops = c.use(q.x, q.z) === 'shops', gate = !free(d, side, 2.8), k = rng.next(), kerbside = h - 0.92;
-      if (open(d) && (!gate || shops) && !(spec.half < 3 && rng.chance(0.4))) place(d, side, shops ? kerbside + 0.05 : kerbside, side < 0 ? 'along' : 'against', LIFT, () => {
+      if (open(d) && (!gate || shops) && !(spec.half < 3 && rng.chance(0.4)) && !c.arrival(q.x, q.z)) place(d, side, shops ? kerbside + 0.05 : kerbside, side < 0 ? 'along' : 'against', LIFT, () => {
         if (k < (shops ? 0.42 : 0.2)) for (let i = 0; i < (shops ? 4 : 2); i++) { b.push(0.02, 0, i * 0.86 - 1.2, -0.95 + rng.range(-0.12, 0.12)); twoWheeler(b, rng); b.pop(); }
         else if (gate) return; else if (k < 0.58) auto(b); else if (k < 0.9 || spec.half < 3.5) parkedCar(b, rng); else if (k < 0.96) van(b, rng); else if (e.cls === 'main') truck(b, rng); else van(b, rng);
       });

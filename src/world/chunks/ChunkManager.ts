@@ -83,6 +83,7 @@ export class ChunkManager {
   solidAt(x: number, z: number): boolean {
     if (!this.physics.has(`${Math.floor((x + WORLD.half) / WORLD.chunk)},${Math.floor((z + WORLD.half) / WORLD.chunk)}`)) return false;
     for (const s of SITES) if (x > s.rect[0] && x < s.rect[2] && z > s.rect[1] && z < s.rect[3] && !this.physics.has(`site:${s.id}`)) return false;
+    const r = PROMENADE_RECT; if (x > r[0] && x < r[2] && z > r[1] && z < r[3] && !this.physics.has('site:promenade')) return false;
     return true;
   }
 
