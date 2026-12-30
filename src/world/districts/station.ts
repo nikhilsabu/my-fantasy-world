@@ -45,7 +45,7 @@ export function railwayStation({ b, rng, lod, ground, plants, glow }: SiteCtx): 
     for (let i = 0; i <= 16; i++) b.quad([-55, 0.1, 54.7 + i * 2.7], [-49, 0.1, 54.7 + i * 2.7], [-49, 0.1, 54.6 + i * 2.7], [-55, 0.1, 54.6 + i * 2.7], 0xe8e6de);
     b.push(-14, 0.24, 70, -Math.PI / 2); sign(b, 'busstop', 0, 2.6, 0.1, 3, 0.7); b.cyl(-1.4, 0, 0, 0.06, 0.06, 3.2, 0x8b9196).cyl(1.4, 0, 0, 0.06, 0.06, 3.2, 0x8b9196).pop();
     for (const z of [-46, 60, 66]) { b.push(-9, 0.24, z, -Math.PI / 2); stall(b, rng); b.pop(); }
-    for (let z = -40; z <= 50; z += 15) { b.push(-10.5, 0.24, z, -Math.PI / 2).cyl(0, 0, 0, 0.12, 0.07, 4.6, 0x24332c, S.paint, 6, false).box(0, 4.5, 0, 0.5, 0.55, 0.5, 0xffe2b0, S.lamp).solid(0, 0, 0, 0.3, 4, 0.3).pop(); glow.push(-10.5, g + 0.3, z, 8); }
+    for (let z = -40; z <= 50; z += 15) if (z !== 5) { b.push(-10.5, 0.24, z, -Math.PI / 2).cyl(0, 0, 0, 0.12, 0.07, 4.6, 0x24332c, S.paint, 6, false).box(0, 4.5, 0, 0.5, 0.55, 0.5, 0xffe2b0, S.lamp).solid(0, 0, 0, 0.3, 4, 0.3).pop(); glow.push(-10.5, g + 0.3, z, 8); }
   }
 
   // --- Main building ---------------------------------------------------------

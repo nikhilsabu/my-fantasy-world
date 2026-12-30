@@ -123,8 +123,11 @@ export class MeshBuilder {
     const P = (a: number, t: number): V3 => (axis === 'x' ? [x + t, y + Math.sin(a) * r, z + Math.cos(a) * r] : [x - Math.cos(a) * r, y + Math.sin(a) * r, z + t]);
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, h = w / 2, C = (t: number): V3 => (axis === 'x' ? [x + t, y, z] : [x, y, z + t]);
-      this.quad(P(a, h), P(a, -h), P(b, -h), P(b, h), color);
-      this.tri(C(h), P(a, h), P(b, h), 0x8a8a8a); this.tri(C(-h), P(b, -h), P(a, -h), 0x8a8a8a);
+      this.quad(P(b, h), P(b, -h), P(a, -h), P(a, h), color);
+      this.tri(C(h), P(b, h), P(a, h), color); this.tri(C(-h), P(a, -h), P(b, -h), color);
+      // Hub cap, a little proud of the tyre wall.
+      const H = (ang: number, t: number): V3 => { const p = P(ang, t), c = C(t); return [c[0] + (p[0] - c[0]) * 0.58, c[1] + (p[1] - c[1]) * 0.58, c[2] + (p[2] - c[2]) * 0.58]; };
+      this.tri(C(h + 0.012), H(b, h + 0.012), H(a, h + 0.012), 0x9a9da0); this.tri(C(-h - 0.012), H(a, -h - 0.012), H(b, -h - 0.012), 0x9a9da0);
     }
     return this;
   }

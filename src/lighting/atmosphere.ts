@@ -5,18 +5,18 @@ import { lerp, smoothstep } from '../utils/noise';
 /** Sky and light colours through the day at roughly 10 degrees north. */
 interface Key { h: number; zen: string; hor: string; sun: string; si: number; amb: string; gnd: string; ai: number; exp: number }
 const K: Key[] = [
-  { h: 0, zen: '#070d1c', hor: '#141f33', sun: '#8fa8d8', si: 0.32, amb: '#33456b', gnd: '#1b1a1c', ai: 0.75, exp: 1.25 },
-  { h: 5.4, zen: '#0f1c36', hor: '#3b3f58', sun: '#8fa8d8', si: 0.25, amb: '#43547c', gnd: '#25221f', ai: 0.8, exp: 1.2 },
+  { h: 0, zen: '#070d1c', hor: '#141f33', sun: '#8fa8d8', si: 0.6, amb: '#566a96', gnd: '#5a4632', ai: 1.7, exp: 1.4 },
+  { h: 5.4, zen: '#0f1c36', hor: '#3b3f58', sun: '#8fa8d8', si: 0.5, amb: '#5a6b95', gnd: '#5a4a3a', ai: 1.5, exp: 1.3 },
   { h: 6.15, zen: '#3a5c8c', hor: '#e8a27a', sun: '#ff9a58', si: 1.1, amb: '#8a9cc0', gnd: '#4d4034', ai: 0.9, exp: 1.1 },
   { h: 7.2, zen: '#3f78b4', hor: '#e5d2b4', sun: '#ffd2a0', si: 2.6, amb: '#a4bbd8', gnd: '#6a5a44', ai: 1, exp: 1 },
   { h: 10, zen: '#2f74bd', hor: '#c3d8e2', sun: '#fff0d8', si: 3.6, amb: '#b2cbe4', gnd: '#7c6c52', ai: 1.1, exp: 0.92 },
   { h: 14.5, zen: '#2f72b8', hor: '#c6d6dc', sun: '#fff0d6', si: 3.6, amb: '#b2cbe4', gnd: '#7c6c52', ai: 1.1, exp: 0.92 },
-  { h: 16.6, zen: '#3a76b2', hor: '#e2d3b6', sun: '#ffdca8', si: 3.1, amb: '#a9bfd8', gnd: '#74603f', ai: 1.02, exp: 0.98 },
+  { h: 16.6, zen: '#3a76b2', hor: '#d3d2c6', sun: '#ffdca8', si: 3.1, amb: '#a9bfd8', gnd: '#74603f', ai: 1.02, exp: 0.98 },
   { h: 17.6, zen: '#446fa4', hor: '#efbf8a', sun: '#ffb468', si: 2.4, amb: '#9aaccb', gnd: '#6a5038', ai: 0.95, exp: 1.04 },
   { h: 18.35, zen: '#33487a', hor: '#e8875c', sun: '#ff7c42', si: 1, amb: '#7a86ae', gnd: '#453630', ai: 0.85, exp: 1.12 },
-  { h: 19.1, zen: '#111d3c', hor: '#5c4a62', sun: '#8fa8d8', si: 0.22, amb: '#46557f', gnd: '#29231f', ai: 0.8, exp: 1.2 },
-  { h: 20, zen: '#070d1c', hor: '#17233a', sun: '#8fa8d8', si: 0.32, amb: '#33456b', gnd: '#1b1a1c', ai: 0.75, exp: 1.25 },
-  { h: 24, zen: '#070d1c', hor: '#141f33', sun: '#8fa8d8', si: 0.32, amb: '#33456b', gnd: '#1b1a1c', ai: 0.75, exp: 1.25 },
+  { h: 19.1, zen: '#111d3c', hor: '#5c4a62', sun: '#8fa8d8', si: 0.45, amb: '#5d6c97', gnd: '#5a4836', ai: 1.5, exp: 1.3 },
+  { h: 20, zen: '#070d1c', hor: '#17233a', sun: '#8fa8d8', si: 0.6, amb: '#566a96', gnd: '#5a4632', ai: 1.7, exp: 1.4 },
+  { h: 24, zen: '#070d1c', hor: '#141f33', sun: '#8fa8d8', si: 0.6, amb: '#566a96', gnd: '#5a4632', ai: 1.7, exp: 1.4 },
 ];
 export interface WeatherPreset { cloud: number; sun: number; fog: number; rain: number; wet: number; wind: number; grey: number; mist: number }
 export const WEATHER: Record<WeatherId, WeatherPreset> = {

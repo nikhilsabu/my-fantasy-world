@@ -64,7 +64,11 @@ export class ChunkManager {
   get queue(): number { return this.units.filter((u) => u.want !== -1 && u.want !== u.lod).length; }
   get loaded(): number { return this.units.filter((u) => u.group).length; }
   /** True once the ground under a point can be walked on. */
-  solidAt(x: number, z: number): boolean { return this.physics.has(`${Math.floor((x + WORLD.half) / WORLD.chunk)},${Math.floor((z + WORLD.half) / WORLD.chunk)}`); }
+  solidAt(x: number, z: number): boolean {
+    if (!this.physics.has(`${Math.floor((x + WORLD.half) / WORLD.chunk)},${Math.floor((z + WORLD.half) / WORLD.chunk)}`)) return false;
+    for (const s of SITES) if (x > s.rect[0] && x < s.rect[2] && z > s.rect[1] && z < s.rect[3] && !this.physics.has(`site:${s.id}`)) return false;
+    return true;
+  }
 
   private install(d: UnitData): void {
     const u = this.byKey.get(d.key)!;

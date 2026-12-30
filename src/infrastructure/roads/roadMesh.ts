@@ -175,6 +175,14 @@ export function buildNode(c: RoadCtx, n: RoadNode): void {
   }
 }
 
+/** The nearest signposted place that really lies ahead in the direction of travel. */
+const PLACES = [['dStation', -80, 10], ['dBus', -165, 60], ['dAirport', -560, -1352], ['dCity', -545, -300]] as const;
+function destinationAhead(p: { x: number; z: number; dx: number; dz: number }): (typeof PLACES)[number][0] | null {
+  let best = null as (typeof PLACES)[number][0] | null, near = 1e9;
+  for (const [id, x, z] of PLACES) { const d = Math.hypot(x - p.x, z - p.z); if (d > 120 && d < near && ((x - p.x) * p.dx + (z - p.z) * p.dz) / d > 0.75) { near = d; best = id; } }
+  return best;
+}
+
 /** Lamps, poles, cables, shelters, stalls and parked vehicles along one road. */
 function furniture(c: RoadCtx, e: RoadEdge, pts: RoadSample[], s: Float64Array, total: number): void {
   const spec = ROADS[e.cls], { b, lod } = c, h = spec.half, fp = spec.footpath, base = LIFT + (fp ? KERB : 0);
@@ -253,9 +261,10 @@ function furniture(c: RoadCtx, e: RoadEdge, pts: RoadSample[], s: Float64Array, 
       });
       if (hash2(e.id, side, 5) < 0.45) place(d + (side < 0 ? -9 : 9), side, h - 1.5, side < 0 ? 'along' : 'against', LIFT, () => bus(b, rng.pick(['government', 'private', 'private', 'electric'] as const), rng.int(0, 9)));
     }
-    if (total > 90) place(total - 26, -1, h + 0.5, 'against', base, () => {
+    const board = total > 90 ? destinationAhead(at(total - 26)) : null;
+    if (board) place(total - 26, -1, h + 0.5, 'against', base, () => {
       b.cyl(0, 0, 0, 0.08, 0.08, 3.4, 0x8b9196, S.paint, 6).cyl(-2.6, 0, 0, 0.08, 0.08, 3.4, 0x8b9196, S.paint, 6);
-      sign(b, rng.pick(['dStation', 'dBus', 'dAirport', 'dCity'] as const), -1.3, 2.5, 0.12, 3.4, 0.85);
+      sign(b, board, -1.3, 2.5, 0.12, 3.4, 0.85);
     });
   }
   if (urban) for (let d = 14; d < total - 14; d += rng.range(26, 60)) if (open(d) && fp) {

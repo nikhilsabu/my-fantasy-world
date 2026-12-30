@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { player, teleport } from '../cameras/PlayerRig';
-import { DISTRICTS, METRO_STATIONS, RAIL_STATIONS, SITES } from '../config/masterplan';
+import { MAP_LABELS, DISTRICTS, METRO_STATIONS, RAIL_STATIONS, SITES } from '../config/masterplan';
 import { QUALITY, type Quality, WORLD } from '../config/world';
 import { resume } from '../core/input';
 import { nearestRoad, type Session } from '../core/session';
@@ -53,7 +53,7 @@ export function CityMap({ map, session }: { map: HTMLCanvasElement; session: Ses
     <div className="overlay map-overlay" role="dialog" aria-label="City map">
       <div className="map-sheet" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * WORLD.size - WORLD.half, z = ((e.clientY - r.top) / r.height) * WORLD.size - WORLD.half, n = nearestRoad(session.plan, x, z, true); if (n) go(session, n.x - n.dz * n.half, n.z + n.dx * n.half, [n.x + n.dx * 40, n.z + n.dz * 40]); }}>
         <canvas ref={ref} width={map.width} height={map.height} />
-        {session.teleports.map((t) => <button key={t.id} className="map-name" style={{ left: pct((DISTRICTS.find((d) => d.id === t.id)!.rects[0]![0] + DISTRICTS.find((d) => d.id === t.id)!.rects[0]![2]) / 2), top: pct((DISTRICTS.find((d) => d.id === t.id)!.rects[0]![1] + DISTRICTS.find((d) => d.id === t.id)!.rects[0]![3]) / 2) }} onClick={(e) => { e.stopPropagation(); go(session, t.x, t.z, t.look); }}>{t.name}</button>)}
+        {session.teleports.map((t) => { const [name, x, z] = MAP_LABELS[t.id]!; return <button key={t.id} className="map-name" style={{ left: pct(x), top: pct(z) }} title={t.name} onClick={(e) => { e.stopPropagation(); go(session, t.x, t.z, t.look); }}>{name}</button>; })}
         {RAIL_STATIONS.map((s) => <i key={s.id} className="map-stop rail" title={s.en} style={{ left: pct(s.x), top: pct(s.z) }} />)}{METRO_STATIONS.map((s) => <i key={s.en} className="map-stop metro" title={`${s.en} metro, planned`} style={{ left: pct(s.x), top: pct(s.z) }} />)}
         <i className="map-you" style={{ left: pct(px), top: pct(pz), rotate: `${Math.PI - player.yaw}rad` }} />
       </div>

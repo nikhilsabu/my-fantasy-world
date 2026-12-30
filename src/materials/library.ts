@@ -58,7 +58,7 @@ const CITY: Patch = {
       float a=fract(row),b=fract(col+.5*floor(row)); float tile=(.62+.38*smoothstep(0.,.35,a))*(.72+.28*sin(b*3.1416)); float v=h21(vec2(floor(row),floor(col+.5*floor(row))));
       c*=mix(.8,tile*(.82+.36*v),k); c*=.72+.56*nz.r; c=mix(c,vec3(.07,.075,.035),smoothstep(.54,.8,nz.a)*.5); cRough=.86;
     } else if(ty==4){
-      float s=along*3.6; if(abs(wn.y)>.75)s=vWp.x*3.6; float w=fwidth(s); c*=mix(1.,.74+.26*sin(s*6.2832)*.5+.13,clamp(1.2-w*1.5,0.,1.)); c=mix(c,vec3(.17,.07,.035),smoothstep(.58,.86,nz.a)*.42); cRough=.55; cMetal=.25;
+      float s=along*3.6; if(abs(wn.y)>.75)s=vWp.x*3.6; float w=fwidth(s); c*=mix(1.,.74+.26*sin(s*6.2832)*.5+.13,clamp(1.2-w*1.5,0.,1.)); c=mix(c,vec3(.17,.07,.035),smoothstep(.62,.95,nz.a)*.2); cRough=.55; cMetal=.25;
     } else if(ty==5){ cRough=.08; cMetal=.1; c*=.8+.4*nz.r; }
     else if(ty==6){ cEmis+=c*(uNight*4.+.02); }
     else if(ty==7){
@@ -72,7 +72,7 @@ const CITY: Patch = {
         inn=mix(vec3(.06,.045,.032),goods*(.32+.42*f.y),mix(.55,shelf,kq)*.85); inn*=.5+.8*f.y; inn=mix(inn,lin(vec3(.45,.3,.2)),band(f.y,.0,.24,w.y)*step(.5,fract(r*13.))*.9); cEmis+=inn*(uNight*2.6+.12)*op; }
       c=mix(wall,inn,op);
     } else if(ty==9){ cEmis+=c*1.6; }
-    else if(ty==10){ c*=.62+.7*nz.r; c*=.88+.24*nf.b; c=mix(c,c*.55,smoothstep(.6,.8,nz.a)*.6); cRough=mix(.92,.18,uWet*smoothstep(.35,.6,nz.r)); c*=1.-.45*uWet; }
+    else if(ty==10){ c*=.62+.7*nz.r; c*=.88+.24*nf.b; c=mix(c,c*.7,smoothstep(.62,.9,nz.a)*.5); cRough=mix(.92,.18,uWet*smoothstep(.35,.6,nz.r)); c*=1.-.45*uWet; }
     else if(ty==11){ vec4 q=texture2D(uNoise,vWp.xz*.9); c*=.35+1.3*mix(.5,q.b,near)+.25*(nz.r-.5); }
     else if(ty==13){ float s=(abs(wn.y)>.6?vWp.x:along)*5.; c*=.72+.4*texture2D(uNoise,vec2(s*.2,vWp.y*.06)).g; cRough=.7; }
     else if(ty==14){ c*=.6+.8*nf.g; c*=.8+.4*nz.r; }
@@ -94,8 +94,8 @@ const ROAD: Patch = {
     float lanes=vRoad.y,half_=vRoad.x,med=vRoad.z*.5,x=vMuv.x,ax=abs(x),y=vMuv.y,e=vRoad.w; float w=fwidth(x)+.012,wy=fwidth(y)+.02;
     // Repaired patches, cracks and shallow potholes.
     float pt=step(.86,h21(floor(vWp.xz/vec2(5.3,3.7))))*step(.5,b.g); c=mix(c,c*.6,pt*.75);
-    float cr=1.-smoothstep(.0,.028,abs(a.g-.5+(b.r-.5)*.09)); c*=1.-.45*cr*(1.-smoothstep(40.,90.,length(vWp-cameraPosition)));
-    float hole=smoothstep(.735,.77,b.a)*smoothstep(.5,.62,a.a); c=mix(c,vec3(.12,.075,.05),hole*.8);
+    float cr=1.-smoothstep(.0,.028,abs(a.g-.5+(b.r-.5)*.09)); c*=1.-.2*cr*(1.-smoothstep(40.,90.,length(vWp-cameraPosition)));
+    float hole=smoothstep(.79,.82,b.a)*smoothstep(.54,.64,a.a); c=mix(c,vec3(.12,.075,.05),hole*.8);
     if(lanes>.5){
       float lw=(half_-med-(lanes>2.5?1.6:lanes>1.5?.5:.45))/lanes; float dx=ax-med; float wear=.35+.65*smoothstep(.3,.6,b.r); vec3 white=vec3(.68,.67,.62),yel=vec3(.75,.5,.07);
       // Wheel paths are polished darker, oil runs down lane centres.

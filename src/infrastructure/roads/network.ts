@@ -78,6 +78,10 @@ function profile(road: Road, ctx: NetworkContext, railRoad: Road): void {
 
 const inRects = (rects: Rect[], x: number, z: number, m = 0) => rects.some((r) => x >= r[0] - m && z >= r[1] - m && x <= r[2] + m && z <= r[3] + m);
 
+/** Invented house and tree names, combined so that no two of the first few hundred streets match. */
+const FIRST = ['Mavelil', 'Plavila', 'Ambalam', 'Kizhakke', 'Thekke', 'Vadakke', 'Puthen', 'Chempaka', 'Aalumoodu', 'Kunnel', 'Poovar', 'Mullakkal', 'Karthika', 'Thazhath', 'Vellimana', 'Kadavil', 'Nellikka', 'Panachi', 'Ilanji', 'Kaithavana', 'Ponnani', 'Maruthi', 'Thulasi', 'Kavungal', 'Attukal', 'Cheruvil', 'Manimala', 'Pullikkal', 'Edathil', 'Parijatham', 'Kottaram'];
+const streetName = (i: number, cross: boolean): string => `${FIRST[(i * 7) % FIRST.length]!} ${(cross ? ['Lane', 'Cross Road', 'Link Road', 'Nagar Road', 'Temple Road'] : ['Street', 'Road', 'Market Road', 'Garden Road', 'Church Road'])[Math.floor(i / FIRST.length) % 5]!}`;
+
 /** Candidate street lines for each district grid, gently curved. */
 function streetLines(seed: string): { name: string; cls: RoadClass; line: V2[]; rects: Rect[] }[] {
   const out: { name: string; cls: RoadClass; line: V2[]; rects: Rect[] }[] = [];
@@ -97,7 +101,7 @@ function streetLines(seed: string): { name: string; cls: RoadClass; line: V2[]; 
             const o = c + amp * Math.sin(t / wl * 3.2 + ph);
             pts.push(vertical ? { x: o, z: t } : { x: t, z: o });
           }
-          out.push({ name: `${d.name.split(' ')[0]} ${vertical ? 'Cross' : 'Street'} ${i + 1}`, cls, line: pts, rects: [r] });
+          out.push({ name: streetName(out.length, vertical), cls, line: pts, rects: [r] });
         }
       };
       lines(r[1], r[3], sz, r[0], r[2], false);

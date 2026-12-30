@@ -3,7 +3,7 @@ import { DISTRICTS, SITES, type Teleport } from '../config/masterplan';
 import { ROADS } from '../config/roadClasses';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { useGame } from '../stores/game';
-import { distToLine } from '../utils/spline';
+import { distToLine, lengths, pointAt } from '../utils/spline';
 import { heightAt, type WorldPlan } from '../world/generation/plan';
 
 /** Things that live as long as the page: the worker, the plan and the physics world. */
@@ -32,16 +32,22 @@ export function nearestRoad(plan: WorldPlan, x: number, z: number, atGrade = fal
   for (const e of plan.roads.edges) {
     const a = e.pts[0]!, b = e.pts[e.pts.length - 1]!, r = (best?.d ?? 400) + e.len / 2;
     if (Math.abs((a.x + b.x) / 2 - x) > r || Math.abs((a.z + b.z) / 2 - z) > r) continue;
-    const q = distToLine(e.pts, x, z), p = e.pts[q.i]!, n = e.pts[q.i + 1]!;
-    if (q.d >= (best?.d ?? 400) || (atGrade && (p.e > 0.3 || p.deck))) continue;
-    const l = Math.hypot(n.x - p.x, n.z - p.z) || 1;
-    best = { x: p.x + (n.x - p.x) * q.t, z: p.z + (n.z - p.z) * q.t, dx: (n.x - p.x) / l, dz: (n.z - p.z) / l, d: q.d, name: e.name, half: ROADS[e.cls].half + ROADS[e.cls].footpath * 0.6 };
+    const q = distToLine(e.pts, x, z);
+    if (q.d >= (best?.d ?? 400)) continue;
+    if (atGrade && e.len < 44) continue;
+    // Arrivals keep clear of junctions, so nobody lands in the middle of a crossing.
+    const s = lengths(e.pts), at = s[q.i]! + (s[q.i + 1]! - s[q.i]!) * q.t;
+    const p = pointAt(e.pts, s, atGrade ? Math.min(e.len - 20, Math.max(20, at)) : at), k = e.pts[p.i]!;
+    if (atGrade && (k.e > 0.3 || k.deck)) continue;
+    best = { x: p.x, z: p.z, dx: p.dx, dz: p.dz, d: q.d, name: e.name, half: ROADS[e.cls].half + ROADS[e.cls].footpath * 0.6 };
   }
   return best;
 }
 
 function buildTeleports(plan: WorldPlan): Teleport[] {
   return DISTRICTS.map((d) => {
+    // The bus stand arrival is inside the forecourt.
+    if (d.id === 'bus') return { id: d.id, name: d.name, ml: d.ml, x: d.spawn[0], z: d.spawn[1], look: [-165, 140] };
     const r = nearestRoad(plan, d.spawn[0], d.spawn[1], true)!, side = r.half - (r.half < 5 ? 0.6 : 0);
     // Stand on the left-hand verge and look down the road, or at the district's landmark.
     let look: [number, number] = [r.x + r.dx * 60, r.z + r.dz * 60];

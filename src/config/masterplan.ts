@@ -32,11 +32,11 @@ const d = (
 ): District => ({ id, name, ml, color, rects, spawn, front, back, grid, trees });
 
 export const DISTRICTS: District[] = [
-  d('railway', 'Central Railway District', 'സെൻട്രൽ റെയിൽവേ', '#b5533c', [[-85, -430, 330, 330]], [-66, -20],
+  d('railway', 'Central Railway District', 'സെൻട്രൽ റെയിൽവേ', '#b5533c', [[-92, -430, 330, 330]], [-66, -20],
     { market: 5, commercial: 2 }, { market: 4, apartment: 1 }, { sx: 74, sz: 82, cls: 'street', wiggle: 4 }, 14),
-  d('bus', 'Central Bus Terminal', 'ബസ് ടെർമിനൽ', '#c8842f', [[-330, 20, -85, 330]], [-160, 34],
+  d('bus', 'Central Bus Terminal', 'ബസ് ടെർമിനൽ', '#c8842f', [[-330, 20, -92, 330]], [-150, 64],
     { market: 5, commercial: 2 }, { market: 5, apartment: 1 }, null, 10),
-  d('commercial', 'Commercial City Centre', 'നഗര കേന്ദ്രം', '#a8455a', [[-1000, -430, -330, 330], [-330, -430, -85, 20]], [-560, -300],
+  d('commercial', 'Commercial City Centre', 'നഗര കേന്ദ്രം', '#a8455a', [[-1000, -430, -330, 330], [-330, -430, -92, 20]], [-560, -300],
     { commercial: 4, office: 1, market: 4 }, { market: 5, apartment: 1, commercial: 2 }, { sx: 115, sz: 105, cls: 'city', wiggle: 6 }, 10),
   d('airport', 'International Airport', 'വിമാനത്താവളം', '#5f7f95', [[-2048, -2048, 800, -1290]], [-600, -1345],
     { none: 1 }, { none: 1 }, null, 3),
@@ -152,5 +152,12 @@ export const SITES: Site[] = [
   { id: 'mosque', kind: 'mosque', name: 'Mosque', rect: [-1100, 348, -1050, 400], face: 'n' },
   { id: 'harbour', kind: 'harbour', name: 'Nila Harbour', rect: [-1960, 1000, -1730, 1330], face: 'e', landmark: true },
 ];
+
+/** Short names and positions for the printed city map, placed so that they never collide. */
+export const MAP_LABELS: Record<string, [string, number, number]> = {
+  railway: ['Central Railway', 150, -230], bus: ['Bus Terminal', -200, 215], commercial: ['City Centre', -650, -170], airport: ['International Airport', -620, -1690], metro: ['Metro Corridor', -545, -870], industrial: ['Industrial', 1420, -1520],
+  luxury: ['Nila Hills', -1690, -860], it: ['IT Park', -960, -1110], township: ['Township', 740, -60], education: ['Education', 200, -1050], medical: ['Medical', -110, -650], sports: ['Sports', 870, -700],
+  government: ['Government', -1240, 130], shopping: ['Shopping', -230, 640], riverfront: ['Riverfront', -1090, 560], harbour: ['Harbour', -1740, 900], village: ['Old Village', -330, 1620], agriculture: ['Paddy and Farmland', 1560, 520],
+};
 
 export interface Teleport { id: string; name: string; ml: string; x: number; z: number; look: P2 }

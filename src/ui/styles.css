@@ -52,9 +52,9 @@ fieldset { margin: 20px 0 12px; } legend { padding: 0; margin-bottom: 8px; }
 .map-name { position: absolute; translate: -50% -50%; max-width: 130px; padding: 2px 4px; text-align: center; font-size: clamp(11px, 1.5vh, 15px); font-weight: 700; line-height: 1.12; text-shadow: 0 0 3px #0d1812, 0 0 3px #0d1812, 0 0 7px #0d1812, 0 1px 2px #0d1812; } .map-name:hover { color: var(--gold); }
 .map-stop { position: absolute; width: 10px; height: 10px; margin: -5px; background: var(--cotton); border: 2.5px solid #241d1a; } .map-stop.metro { border-radius: 50%; border-color: #1f8f88; }
 .map-you { position: absolute; width: 18px; height: 22px; margin: -11px -9px; background: #ff5a36; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
-.map-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 12px; font-size: 15px; } .map-key span[class]::before { content: ""; display: inline-block; width: 22px; height: 4px; margin-right: 8px; vertical-align: middle; background: #e9a14e; } .map-key .k-rail::before { background: repeating-linear-gradient(90deg, #e8dcc4 0 4px, #55483c 4px 8px); } .map-key .k-metro::before { background: #38b0a8; }
+.map-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 12px; font-size: 15px; } .map-key span[class]::before { content: ""; display: inline-block; width: 22px; height: 4px; margin-right: 8px; vertical-align: middle; background: #e9a14e; } .map-key span.k-rail[class]::before { background: repeating-linear-gradient(90deg, #e8dcc4 0 4px, #55483c 4px 8px); } .map-key span.k-metro[class]::before { background: #38b0a8; }
 
-.title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: clamp(24px, 6vw, 84px); background: var(--leaf); transition: background 1.1s; }
+.title { position: fixed; inset: 0; display: flex; flex-direction: column; overflow-y: auto; padding: clamp(24px, 6vw, 84px); background: var(--leaf); transition: background 1.1s; }
 .title.ready { background: linear-gradient(90deg, rgb(12 21 16 / .86), rgb(12 21 16 / .2) 62%, transparent); }
 .title h1 { font-size: clamp(46px, 9vw, 128px); font-weight: 700; line-height: 1; letter-spacing: -.025em; margin-bottom: 28px; } .title h1 span { display: block; color: var(--gold); font-size: .56em; line-height: 1.35; letter-spacing: 0; }
 .bar { width: min(460px, 100%); height: 7px; background: rgb(246 239 221 / .18); } .bar i { display: block; height: 100%; background: linear-gradient(var(--cotton) 60%, var(--gold) 60%); transition: width .3s; } .load p { margin-top: 12px; font-size: 17px; }
@@ -62,3 +62,7 @@ fieldset { margin: 20px 0 12px; } legend { padding: 0; margin-bottom: 8px; }
 
 @media (max-width: 800px), (max-height: 560px) { .hint span:not(:first-child) { display: none; } .minimap { width: 116px; height: 116px; left: 16px; bottom: 16px; } .place { left: 16px; top: 56px; max-width: 60vw; } .sky { right: 16px; top: 56px; } .place-ml, .sky b { font-size: 20px; } .start .controls, .goto .marks { columns: 1; } .title { overflow: auto; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* The title sits at the bottom, but scrolls from the top when the window is short. */
+.title > :first-child { margin-top: auto; }
+@media (max-height: 440px) { .title { padding-block: 16px; } .title h1 { font-size: 40px; } .title .controls { display: none; } }
