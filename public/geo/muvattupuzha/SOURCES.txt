@@ -1,7 +1,7 @@
-Roads, rivers, bridges, land use and names
+Roads, rivers, bridges, buildings, landmarks, land use and names
   Map data (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.
   https://www.openstreetmap.org/copyright   https://opendatacommons.org/licenses/odbl/1-0/
-  The files map.json and surfaces.bin in this folder are a database derived from OpenStreetMap, offered under the same licence.
+  The files map.json, surfaces.bin, town.json, plants.bin and land.bin in this folder are a database derived from OpenStreetMap, offered under the same licence.
   How they are made: tools/geo in https://github.com/nikhilsabu/my-fantasy-world
 
 Heights (terrain.bin, hills.bin, ground.webp in part)
