@@ -4,13 +4,14 @@ import { MAP_LABELS, DISTRICTS, METRO_STATIONS, RAIL_STATIONS, SITES } from '../
 import { QUALITY, type Quality, WORLD } from '../config/world';
 import { resume } from '../core/input';
 import { nearestRoad, type Session } from '../core/session';
-import { useGame, VIEW_LABEL, WEATHERS } from '../stores/game';
+import { isAirView, useGame, VIEW_LABEL, WEATHERS } from '../stores/game';
 
 const clock = (h: number) => { const m = Math.floor((h % 24) * 60), H = Math.floor(m / 60); return `${((H + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
-const viewer = () => (player.view === 'fly' || player.view === 'drone' ? [player.camX, player.camZ] : [player.x, player.z]) as [number, number];
+const viewer = () => (isAirView(player.view) ? [player.camX, player.camZ] : [player.x, player.z]) as [number, number];
 
 export function Hud({ map }: { map: HTMLCanvasElement }) {
   const g = useGame(), d = DISTRICTS.find((q) => q.id === g.district)!;
+  if (g.hudHidden || g.view === 'cinema') return <div className="hud" aria-live="off">{g.toast && <div className="toast" role="status" key={g.toast}>{g.toast}</div>}</div>;
   return (
     <div className="hud" aria-live="off">
       <Compass />
@@ -19,6 +20,7 @@ export function Hud({ map }: { map: HTMLCanvasElement }) {
       <Minimap map={map} />
       {g.showFps && <PerformancePanel />}
       <div className="hint"><span>{VIEW_LABEL[g.view]}</span><span><kbd>C</kbd> camera</span><span><kbd>F</kbd> fly</span><span><kbd>M</kbd> map</span><span><kbd>G</kbd> go to</span><span><kbd>T</kbd> time</span><span><kbd>R</kbd> weather</span><span><kbd>Esc</kbd> pause</span></div>
+      {g.prompt && !g.paused && <p className="prompt" role="status"><kbd>E</kbd> {g.prompt}</p>}
       {g.toast && <div className="toast" role="status" key={g.toast}>{g.toast}</div>}
     </div>
   );
@@ -50,7 +52,7 @@ function Minimap({ map }: { map: HTMLCanvasElement }) {
   return <div className="minimap"><canvas ref={ref} width={336} height={336} aria-label="Minimap" role="img" /></div>;
 }
 
-const go = (s: Session, x: number, z: number, look?: readonly [number, number]) => { void s; const g = useGame.getState(); if (g.view === 'fly' || g.view === 'drone') g.set({ view: g.walkView }); teleport(x, z, look); resume(); };
+const go = (s: Session, x: number, z: number, look?: readonly [number, number]) => { void s; const g = useGame.getState(); if (isAirView(g.view)) g.set({ view: g.walkView }); teleport(x, z, look); resume(); };
 
 /** The full city map: the top-down view, and a way to travel. */
 export function CityMap({ map, session }: { map: HTMLCanvasElement; session: Session }) {
@@ -96,6 +98,7 @@ export function PauseMenu() {
         <fieldset><legend>Graphics</legend><div className="seg">{(Object.keys(QUALITY) as Quality[]).map((q) => <button key={q} aria-pressed={g.quality === q} onClick={() => g.set({ quality: q })}>{QUALITY[q].label}</button>)}</div></fieldset>
         <label className="row"><span>Mouse sensitivity</span><input type="range" min="0.3" max="2.5" step="0.1" value={g.sensitivity} onChange={(e) => g.set({ sensitivity: +e.target.value })} /></label>
         <label className="row"><span>Time passes on its own</span><input type="checkbox" checked={g.runClock} onChange={(e) => g.set({ runClock: e.target.checked })} /></label>
+        <label className="row"><span>Camera moves with each step</span><input type="checkbox" checked={g.stepMotion} onChange={(e) => g.set({ stepMotion: e.target.checked })} /></label>
         <label className="row"><span>Show performance panel</span><input type="checkbox" checked={g.showFps} onChange={(e) => g.set({ showFps: e.target.checked })} /></label>
         <label className="row"><span>Full screen</span><input type="checkbox" checked={full} onChange={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => g.say('Full screen is not available here')); }} /></label>
         <Controls />
@@ -104,6 +107,6 @@ export function PauseMenu() {
   );
 }
 export function Controls() {
-  const rows = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift', 'Sprint or fly faster'], ['Space', 'Jump, or rise when flying'], ['Q', 'Descend when flying'], ['C', 'First person, third person, drone'], ['F', 'Free camera'], ['M', 'City map'], ['G', 'Go to a district'], ['T', 'Change time'], ['R', 'Change weather'], ['P', 'Performance panel']];
+  const rows = [['W A S D', 'Move'], ['Mouse', 'Look'], ['Shift', 'Run, then sprint, or fly faster'], ['Space', 'Jump, or rise when flying'], ['E', 'Sit on a bench, or get into an auto'], ['1 2 3', 'Look around, talk, use the phone'], ['Q', 'Descend when flying'], ['C', 'First person, third person, drone'], ['Scroll', 'Camera distance'], ['X', 'Camera to the other shoulder'], ['F', 'Free camera'], ['V', 'Cinematic camera'], ['H', 'Hide or show the display'], ['M', 'City map'], ['G', 'Go to a district'], ['T', 'Change time'], ['R', 'Change weather'], ['P', 'Performance panel']];
   return <dl className="controls">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }

@@ -1,5 +1,59 @@
 # Development progress
 
+## Phase 2.5A: character and camera (30 December 2026)
+
+Phase 2.5 replaces the prototype look, one milestone at a time. This is the first: the player and the camera. Streets, buildings, planting and lighting are unchanged so far.
+
+### Works
+
+- **Character**: a rigged GLB with 43,000 triangles and 69 bones. Teal cotton shirt with rolled sleeves, white mundu with a kasavu border, sandals and watch. Modelled fingers and toes, separate eyes, hair, brows, lashes and beard. He blinks, and his head turns toward where you look.
+- **17 movements**, blended: idle, look around, walk, run, sprint, turn left and right, jump, fall, land, sit down, sit, talk, use the phone, get in, hold the bars, get out. Standing up is sitting down in reverse. Talking and the phone also work while walking or seated.
+- **Feet**: the stride follows the real speed, and each foot finds the floor under it on kerbs, stairs and slopes.
+- **Mundu**: sixteen bones follow the legs in every movement, with a light spring for changes of speed.
+- **Follow camera**: 4.6 m by default, eased, over one shoulder, 60 degree lens that widens when running. A ball the size of the camera is swept from the player, so it stops before walls, pillars, trees and vehicles.
+- **Cinematic camera** (V), hidden display (H), and a setting for camera movement with each step, which is off when the system asks for reduced motion.
+- **Tree trunks are now solid**, for the camera and the player.
+
+### Changed on purpose
+
+- Walking is 2 m/s. It was 3.4 m/s, which is a jog, and no walking movement looks right at that speed. Shift runs at 4.8 m/s and builds to the old 8.2 m/s.
+
+### Not built, or only partly
+
+- Autos can be sat in, not driven. Cars have closed bodies without opening doors, so they cannot be entered yet. That comes with traffic in 2.5E.
+- The seated hand positions fit the city's own benches and autos. Other seats would need adjusting.
+- The hair is made of flat cards and looks simple from very near.
+- There is one character. Pedestrians are 2.5D.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Type check and production build | Pass |
+| `npm test` | 17 of 17 |
+| `npm run verify`: Chromium, Low setting | 53 of 53 |
+
+A new group, `npm run verify -- character`, checks the feet, every action, both new keys and the camera. While walking, a flat foot moves 0.02 m/s against the ground. The camera was turned a full circle at six places, 720 positions, and was never inside a solid object. The checks found and led to fixing an export at the wrong frame rate, a toe that dipped below kerbs, and a flying camera that dragged the character along.
+
+The time limits for walking in the older checks were raised to match the slower walk. No check was removed.
+
+### Performance
+
+**The 30 FPS target on Intel UHD 630 is still not verified.** The test machine draws in software at 4 to 6 frames a second, before and after this change.
+
+| Low setting | Before | After |
+| --- | --- | --- |
+| Station Road, draw calls and triangles | 118, 394,000 | 121, 445,000 |
+| Village, draw calls and triangles | 108, 384,000 | 111, 431,000 |
+| Player, camera and animation on the processor, per frame | 0.1 ms | 0.2 ms, 0.5 ms at the 95th percentile |
+| Download | 5.9 MB | 7.5 MB |
+
+Pictures, taken from the same camera positions where they are compared: `docs/screenshots/phase-2.5a`.
+
+### Next in Phase 2.5
+
+2.5B materials, roads and lighting; 2.5C buildings, planting and shops; 2.5D pedestrians; 2.5E traffic; 2.5F railway district; 2.5G sound and optimisation.
+
 ## Phase 2: roads and architecture (30 December 2026)
 
 ### Audit of Phase 1, and what was fixed
@@ -34,7 +88,7 @@
 - The boat jetty has no boats. There are no canals, multi-level interchanges or on-road cycle lanes.
 - Street lamps glow at night but do not light the road strongly. That belongs to Phase 10.
 - The metro is still a viaduct without stations.
-- All models are generated in code. No GLB models are used yet.
+- All models were generated in code.
 - There is no sound, and no touch or gamepad control.
 
 ### Checks

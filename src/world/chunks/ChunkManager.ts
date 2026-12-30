@@ -122,7 +122,7 @@ export class ChunkManager {
       im.computeBoundingSphere(); im.userData.glow = true; im.renderOrder = 6; g.add(im);
     }
     const kept = d.lod < 2; this.drop(u, kept); u.group = g; u.lod = d.lod; this.root.add(g); g.updateMatrixWorld(true);
-    if (d.lod === 0) this.physics.addUnit(d);
+    if (d.lod === 0) this.physics.addUnit(d, this.q.treeDensity);
   }
 
   private drop(u: Unit, kept = false): void {

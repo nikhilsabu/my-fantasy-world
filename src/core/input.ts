@@ -1,7 +1,7 @@
 import { useGame } from '../stores/game';
 
 /** Keyboard and mouse state, read once per frame by the player rig. */
-export const input = { keys: new Set<string>(), dx: 0, dy: 0, wheel: 0, locked: false };
+export const input = { keys: new Set<string>(), dx: 0, dy: 0, wheel: 0, locked: false, /** Keys pressed since the rig last looked. */ taps: [] as string[] };
 const blocked = () => { const s = useGame.getState(); return s.phase !== 'playing' || s.paused || s.mapOpen || s.teleportOpen; };
 let canvas: HTMLElement | null = null;
 
@@ -21,9 +21,9 @@ export function attachInput(el: HTMLElement): () => void {
     if (e.code === 'KeyM') return open('mapOpen');
     if (e.code === 'KeyG') return open('teleportOpen');
     if (s.mapOpen || s.teleportOpen) return;
-    if (e.code === 'KeyC') s.cycleView(); else if (e.code === 'KeyF') s.toggleFly(); else if (e.code === 'KeyT') s.nextTime(); else if (e.code === 'KeyR') s.nextWeather(); else if (e.code === 'KeyP') s.set({ showFps: !s.showFps });
+    if (e.code === 'KeyC') s.cycleView(); else if (e.code === 'KeyF') s.toggleFly(); else if (e.code === 'KeyT') s.nextTime(); else if (e.code === 'KeyR') s.nextWeather(); else if (e.code === 'KeyP') s.set({ showFps: !s.showFps }); else if (e.code === 'KeyV') s.toggleCinema(); else if (e.code === 'KeyH') s.set({ hudHidden: !s.hudHidden });
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    input.keys.add(e.code);
+    input.keys.add(e.code); input.taps.push(e.code);
   };
   const up = (e: KeyboardEvent) => input.keys.delete(e.code);
   const move = (e: MouseEvent) => { if (blocked() || !(input.locked || (e.buttons & 1 && e.target === el))) return; input.dx += Math.max(-180, Math.min(180, e.movementX)); input.dy += Math.max(-180, Math.min(180, e.movementY)); };
