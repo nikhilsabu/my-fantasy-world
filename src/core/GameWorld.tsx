@@ -14,10 +14,11 @@ import { buildHorizon } from '../world/environment/horizon';
 import { Sky } from '../world/environment/sky';
 import { Water } from '../world/environment/water';
 import { districtAt } from '../world/generation/plan';
+import type { DebugOverlay } from '../debug/DebugOverlay';
 import { attachInput } from './input';
 import { nearestRoad, type Session } from './session';
 
-interface Runtime { lib: Library; chunks: ChunkManager; rig: PlayerRig; walker: Walker; sky: Sky; water: Water; rain: Rain; horizon: ReturnType<typeof buildHorizon>; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; envScene: THREE.Scene; envSky: Sky; pmrem: THREE.PMREMGenerator; env: THREE.WebGLRenderTarget | null; envKey: string }
+interface Runtime { debug?: DebugOverlay; lib: Library; chunks: ChunkManager; rig: PlayerRig; walker: Walker; sky: Sky; water: Water; rain: Rain; horizon: ReturnType<typeof buildHorizon>; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; envScene: THREE.Scene; envSky: Sky; pmrem: THREE.PMREMGenerator; env: THREE.WebGLRenderTarget | null; envKey: string }
 
 /** Owns everything drawn. Remounted when the graphics preset changes. */
 export function GameWorld({ session }: { session: Session }) {
@@ -43,10 +44,13 @@ export function GameWorld({ session }: { session: Session }) {
       const rig = new PlayerRig(session, chunks, walker), r: Runtime = { lib, chunks, rig, walker, sky, water, rain, horizon, sun, hemi, envScene, envSky, pmrem: new THREE.PMREMGenerator(gl), env: null, envKey: '' };
       rt.current = r; (camera as THREE.PerspectiveCamera).near = 0.22; (camera as THREE.PerspectiveCamera).far = 11000; camera.updateProjectionMatrix();
       if (!player.spawned) { const s = session.teleports[0]!; teleport(s.x, s.z, s.look); }
+      // The debug view exists in development builds only, and is loaded the first time it can be used.
+      if (import.meta.env.DEV || import.meta.env.VITE_DEBUG_VIEW) void import('../debug/DebugOverlay').then(({ DebugOverlay }) => { if (dead) return; const d = new DebugOverlay(session); scene.add(d.root); r.debug = d; });
       Object.assign(window, { __nila: { game: useGame, player, teleport, rig, chunks, session, gl, scene, camera, air: air.current } });
       cleanup = () => {
         worker.removeEventListener('message', onMsg); rt.current = null;
         scene.remove(chunks.root, walker.root, sky.mesh, water.mesh, rain.mesh, horizon.group, sun, sun.target, hemi); scene.environment = null; scene.fog = null;
+        if (r.debug) { scene.remove(r.debug.root); r.debug.dispose(); }
         chunks.dispose(); walker.dispose(); sky.dispose(); envSky.dispose(); water.dispose(); rain.dispose(); horizon.dispose(); sun.dispose(); r.env?.dispose(); r.pmrem.dispose(); lib.dispose();
       };
     }).catch((e: Error) => useGame.getState().set({ phase: 'error', error: e.message }));
@@ -61,7 +65,8 @@ export function GameWorld({ session }: { session: Session }) {
     if (g.phase === 'playing' && !halted && g.runClock) { c.air += dt; if (c.air > 0.5) { g.set({ hour: (g.hour + c.air / 60) % 24 }); c.air = 0; } }
     session.physics.step(dt);
     r.rig.update(cam, dt);
-    r.chunks.update(cam.position, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
+    r.debug?.update(cam.position);
+    r.chunks.update(cam, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
 
     // Atmosphere.
     const a = air.current; updateAir(a, g.hour, WEATHER[g.weather], c.time < 0.5 ? 10 : dt);
@@ -84,7 +89,7 @@ export function GameWorld({ session }: { session: Session }) {
     if (g.phase === 'loading') { const total = Math.max(1, r.chunks.queue + r.chunks.loaded), p = r.chunks.loaded / total; g.set({ loadLabel: 'Building the streets around you', loadProgress: 0.7 + 0.3 * p }); if (r.chunks.solidAt(player.x, player.z) && r.chunks.loaded > 24) g.set({ phase: 'ready', loadProgress: 1 }); }
     c.frames++; c.stat += delta; c.loc += delta;
     if (c.loc > 0.5) { c.loc = 0; const fl = g.view === 'fly' || g.view === 'drone', x = fl ? cam.position.x : player.x, z = fl ? cam.position.z : player.z, d = districtAt(x, z).id, n = nearestRoad(session.plan, x, z), road = n && n.d < 45 ? n.name : ''; if (d !== g.district || road !== g.road) g.set({ district: d, road }); }
-    if (c.stat > 0.5) { const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; g.set({ stats: { fps: Math.round(c.frames / c.stat), calls: gl.info.render.calls, tris: gl.info.render.triangles, units: r.chunks.loaded, queue: r.chunks.queue, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0 } }); c.frames = 0; c.stat = 0; }
+    if (c.stat > 0.5) { const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; g.set({ stats: { fps: Math.round(c.frames / c.stat), calls: gl.info.render.calls, tris: gl.info.render.triangles, units: r.chunks.loaded, queue: r.chunks.queue, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0, scale: gl.getPixelRatio(), ...r.chunks.counts(session.plan.lots) } }); c.frames = 0; c.stat = 0; }
   });
 
   return <PerformanceMonitor bounds={() => [32, 57]} flipflops={6} onChange={({ factor }) => useGame.getState().set({ adaptive: factor })} />;

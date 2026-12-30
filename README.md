@@ -2,7 +2,7 @@
 
 A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you can walk, fly and drone through. Everything, from the river to the shop signs, is generated in code from one seed.
 
-This is Phase 1 of 12, the explorable city. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what works and what does not yet.
+Phases 1 and 2 of 12 are built: the explorable city, and its roads and architecture. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what works and what does not yet.
 
 ## Run it
 
@@ -27,7 +27,10 @@ npm run preview    # serve the production build
 | M | City map: click a road or district to travel |
 | G | Go to a district or landmark |
 | T / R | Change time / weather |
+| P | Show or hide the performance panel |
 | Esc | Pause and graphics settings |
+
+In the development server only, B shows the debug view and 1 to 5 switch its layers: road boundaries, building footprints, collision boxes, district boundaries and traffic lanes.
 
 ## Check it
 
@@ -49,7 +52,9 @@ HEADED=1 npm run measure -- low   # real frame rate on your graphics card: low, 
 
 ## Screenshots
 
-![Railway Station Road](docs/screenshots/station-road.jpg)
-![The station and bus stand district](docs/screenshots/station-district.jpg)
-![The Nila and Nila Avenue bridge](docs/screenshots/river-bridge.jpg)
-![The village](docs/screenshots/village.jpg)
+![Commercial street](docs/screenshots/01-commercial-street.jpg)
+![Residential street](docs/screenshots/02-residential-street.jpg)
+![Railway station entrance](docs/screenshots/06-station-entrance.jpg)
+![Riverfront promenade and footbridge](docs/screenshots/09-riverfront.jpg)
+
+The full set is in [docs/screenshots](docs/screenshots).

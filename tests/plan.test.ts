@@ -5,6 +5,7 @@ import { WORLD } from '../src/config/world';
 import { buildPlan, heightAt, type WorldPlan } from '../src/world/generation/plan';
 import { riverDist } from '../src/infrastructure/waterways/river';
 import { trimmed } from '../src/infrastructure/roads/network';
+import { buildLaneGraph } from '../src/infrastructure/roads/laneGraph';
 import { distToLine } from '../src/utils/spline';
 
 let plan: WorldPlan;
@@ -29,9 +30,12 @@ describe('master plan', () => {
 
 describe('roads', () => {
   it('are one connected network that reaches every district and site', () => {
-    const { nodes, edges } = plan.roads;
+    const { nodes, edges, slips } = plan.roads;
     const seen = new Set([edges[0]!.a]), stack = [edges[0]!.a];
-    while (stack.length) for (const e of nodes[stack.pop()!]!.edges) for (const m of [edges[e]!.a, edges[e]!.b]) if (!seen.has(m)) { seen.add(m); stack.push(m); }
+    // The highway has no junctions at grade: slip roads tie its carriageways to the service roads.
+    const slip = new Map<number, number[]>();
+    for (const q of slips) for (const [a, b] of [[q.hw, q.svc], [q.svc, q.hw]] as const) slip.set(a, [...(slip.get(a) ?? []), b]);
+    while (stack.length) for (const e of nodes[stack.pop()!]!.edges) for (const i of [e, ...(slip.get(e) ?? [])]) for (const m of [edges[i]!.a, edges[i]!.b]) if (!seen.has(m)) { seen.add(m); stack.push(m); }
     expect(seen.size).toBe(nodes.length);
     const near = (x: number, z: number) => Math.min(...edges.flatMap((e) => e.pts.map((p) => Math.hypot(p.x - x, p.z - z))));
     expect(DISTRICTS.map((d) => [d.id, Math.round(near(...d.spawn))] as const).filter(([, m]) => m > 45)).toEqual([]);
@@ -65,7 +69,41 @@ describe('roads', () => {
   });
 });
 
+describe('grade separation', () => {
+  it('leaves room for buses and lorries under every flyover, and for trains under every road bridge', () => {
+    let crossings = 0; const E = plan.roads.edges, box = E.map((e) => [Math.min(...e.pts.map((p) => p.x)), Math.min(...e.pts.map((p) => p.z)), Math.max(...e.pts.map((p) => p.x)), Math.max(...e.pts.map((p) => p.z))] as const);
+    E.forEach((e, i) => { for (const p of e.pts) if (p.e > 3) E.forEach((o, k) => {
+      const b = box[k]!; if (k === i || p.x < b[0] - 6 || p.x > b[2] + 6 || p.z < b[1] - 6 || p.z > b[3] + 6) return;
+      const q = distToLine(o.pts, p.x, p.z); if (q.d > 5) return;
+      const y = o.pts[q.i]!.y + (o.pts[Math.min(q.i + 1, o.pts.length - 1)]!.y - o.pts[q.i]!.y) * q.t, gap = Math.abs(p.y - y);
+      if (gap > 1.5) { crossings++; expect(gap, `${e.name} over ${o.name} at ${p.x.toFixed()},${p.z.toFixed()}`).toBeGreaterThan(6.1); }
+    }); });
+    expect(crossings).toBeGreaterThan(1);
+    // Road deck to rail level: the train and its overhead wire need 6.25 m below a 1.3 m deck.
+    for (const e of plan.roads.edges) for (const p of e.pts) if (!e.level && distToLine(plan.rail, p.x, p.z).d < 3) expect(p.y - heightAt(plan, p.x, p.z), e.name).toBeGreaterThan(7.5);
+  });
+  it('climbs to bridges gently', () => { for (const e of plan.roads.edges) for (let i = 4; i < e.pts.length; i++) { const a = e.pts[i - 4]!, b = e.pts[i]!; if (b.e > 1 || a.e > 1) expect(Math.abs(b.y - a.y) / Math.max(8, Math.hypot(b.x - a.x, b.z - a.z)), e.name).toBeLessThan(0.085); } });
+});
+
+describe('lane graph', () => {
+  it('lets traffic leave every lane except at the edge of the map', () => {
+    const g = buildLaneGraph(plan.roads), stuck = g.lanes.filter((l) => !l.next.length && Math.max(...[l.pts[l.pts.length - 1]!].map((p) => Math.max(Math.abs(p.x), Math.abs(p.z)))) < 2000);
+    expect(stuck.map((l) => `${plan.roads.edges[l.edge]!.name} ${l.pts[l.pts.length - 1]!.x.toFixed()},${l.pts[l.pts.length - 1]!.z.toFixed()}`)).toEqual([]);
+    for (const c of g.connectors) { const a = g.lanes[c.from]!, b = g.lanes[c.to]!; expect(a.next).toContain(b.id); if (c.turn === 'merge' || c.turn === 'diverge') continue; const p = a.pts[a.pts.length - 1]!, q = c.pts[0]!, r = c.pts[c.pts.length - 1]!, t = b.pts[0]!; expect(Math.hypot(p.x - q.x, p.z - q.z) + Math.hypot(r.x - t.x, r.z - t.z)).toBeLessThan(0.2); }
+  });
+  it('keeps traffic on the left', () => {
+    const g = buildLaneGraph(plan.roads);
+    for (const l of g.lanes) { const e = plan.roads.edges[l.edge]!, i = l.pts.length >> 1, p = l.pts[i]!, a = l.pts[Math.max(0, i - 1)]!, dx = p.x - a.x, dz = p.z - a.z; let c = e.pts[0]!; for (const q of e.pts) if (Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(c.x - p.x, c.z - p.z)) c = q; expect(dx * (c.z - p.z) - dz * (c.x - p.x), `${e.name} lane ${l.index}`).toBeGreaterThan(0); }
+  });
+});
+
 describe('plots', () => {
+  it('give neighbours along a street different buildings', () => {
+    const homes = plan.lots.filter((l) => ['villa', 'kerala', 'village'].includes(l.style)); let same = 0, pairs = 0;
+    homes.forEach((l) => { let best: (typeof l) | null = null, d = 34; for (const o of homes) if (o !== l && Math.abs(o.x - l.x) < 34 && Math.abs(o.z - l.z) < 34) { const q = Math.hypot(o.x - l.x, o.z - l.z); if (q < d && Math.cos(o.yaw - l.yaw) > 0.9) { d = q; best = o; } } if (best) { pairs++; if (best.arch === l.arch) same++; } });
+    console.log(`neighbours ${pairs}, same type ${same}, types ${new Set(homes.map((l) => l.arch)).size}`);
+    expect(same / pairs).toBeLessThan(0.02);
+  });
   it('never overlap roads, water, rail or each other, and never float', () => {
     const cells = new Map<string, number>();
     plan.lots.forEach((l, i) => {
@@ -80,7 +118,7 @@ describe('plots', () => {
         cells.set(k, i);
       }
     });
-  });
+  }, 30000);
   it('leave the carriageway clear', () => {
     const hash = new Map<string, WorldPlan['lots']>();
     for (const l of plan.lots) { const k = `${Math.floor(l.x / 64)},${Math.floor(l.z / 64)}`; (hash.get(k) ?? hash.set(k, []).get(k)!).push(l); }

@@ -1,13 +1,14 @@
 # Asset manifest
 
-Nothing in Phase 1 was downloaded from a model, texture or sound library.
+Nothing in Phases 1 and 2 was downloaded from a model, texture or sound library.
 
 ## Made for this project
 
 | Asset | Source |
 | --- | --- |
 | Buildings, vehicles, trains, aircraft, trees, people, street furniture | Generated in code (`src/buildings`, `src/vehicles`, `src/nature`, `src/characters`, `src/infrastructure`) |
-| Wall, road, ground, water and leaf textures | Generated when the game starts (`src/materials/textures.ts`) |
+| Wall, road, ground, water and leaf textures | Generated when the game starts (`src/materials/textures.ts`, `src/materials/surfaces.ts`) |
+| Close-up relief for asphalt, concrete, plaster, brick, laterite, stone, wood, grass, soil, rust, terracotta and bark | Computed when the game starts (`src/materials/surfaces.ts`) |
 | Shop, station and direction signs | Drawn when the game starts from the texts in `src/config/signs.ts` |
 | Sky, clouds, hills and rain | Shaders (`src/world/environment`, `src/weather`) |
 

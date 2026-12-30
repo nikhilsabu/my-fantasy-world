@@ -21,7 +21,7 @@ export function attachInput(el: HTMLElement): () => void {
     if (e.code === 'KeyM') return open('mapOpen');
     if (e.code === 'KeyG') return open('teleportOpen');
     if (s.mapOpen || s.teleportOpen) return;
-    if (e.code === 'KeyC') s.cycleView(); else if (e.code === 'KeyF') s.toggleFly(); else if (e.code === 'KeyT') s.nextTime(); else if (e.code === 'KeyR') s.nextWeather();
+    if (e.code === 'KeyC') s.cycleView(); else if (e.code === 'KeyF') s.toggleFly(); else if (e.code === 'KeyT') s.nextTime(); else if (e.code === 'KeyR') s.nextWeather(); else if (e.code === 'KeyP') s.set({ showFps: !s.showFps });
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     input.keys.add(e.code);
   };

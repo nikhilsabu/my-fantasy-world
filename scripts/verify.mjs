@@ -66,6 +66,9 @@ try {
     await arrive(-72, -8, [-60, -8]);
     const s = await page.evaluate(() => window.T.walk([[-46, -8], [-42, -28], [-24, -28], [-21, 5], [-9, 5], [4, 5], [18, 5], [30, 5], [37, 8], [37, 116], [34, 116], [34, 99], [34, 97.8], [54, 97.8]]));
     check('walk from the road, through Nila Central, onto platform 1 and up the footbridge', s.reached === s.of, JSON.stringify(s));
+    await arrive(-9, 24, [2.5, 30]);
+    const up = await page.evaluate(() => window.T.walk([[-4, 30], [2.5, 30], [2.5, 16], [4, 5], [18, 5]]));
+    check('step-free ramp leads into the station hall', up.reached === up.of && up.heights[2] - up.heights[1] > 0.8, JSON.stringify(up));
     const road = await page.evaluate(() => {
       const { edges } = window.__nila.session.plan.roads, line = edges.filter((e) => e.name === 'Nila Avenue').flatMap((e) => e.pts.map((p, i) => { const q = e.pts[i + 1] ?? p, o = e.pts[i - 1] ?? p, dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1; return [p.x - dz / l * 4.5, p.z + dx / l * 4.5]; })).filter((p) => p[1] > 700 && p[1] < 1020).sort((a, b) => a[1] - b[1]);
       return line.filter((p, i) => i % 3 === 0);
@@ -73,6 +76,16 @@ try {
     await arrive(road[0][0], road[0][1], road[1]);
     const r = await page.evaluate((road) => window.T.walk(road.slice(1)), road);
     check('walk across the Nila Avenue river bridge', r.reached === r.of && Math.max(...r.heights) > 7, `${r.reached}/${r.of} points, highest ${Math.max(...r.heights)} m, lowest ${Math.min(...r.heights)} m`);
+    // From the back path to the river walk, then over the arched footbridge to the south bank.
+    await arrive(-660, 838, [-628, 860]);
+    const f = await page.evaluate(async () => {
+      const n = window.__nila; const deck = []; n.session.physics.eachBox((x, y, z, w, h, d) => { if (Math.abs(x + 628) < 0.01 && Math.abs(w - 1.8) < 0.01) deck.push([z, y + h]); });
+      deck.sort((a, b) => a[0] - b[0]); if (deck.length < 10) return { reached: 0, of: 1, heights: [0], boxes: deck.length };
+      const z0 = deck[0][0], z1 = deck[deck.length - 1][0], line = [[-628, z0 - 5]]; for (let i = 1; i <= 12; i++) line.push([-628, z0 + ((z1 - z0) * i) / 12]); line.push([-628, z1 + 5]);
+      n.teleport(-640, z0 - 6, [-628, z0]); n.rig.update(n.camera, 1 / 60); while (!window.T.solid()) await new Promise((r) => setTimeout(r, 60)); window.T.sim(1);
+      return window.T.walk(line);
+    });
+    check('walk along the promenade and over the footbridge to the far bank', f.reached === f.of && Math.max(...f.heights) > 7.5, JSON.stringify(f));
     const w = await page.evaluate(async () => {
       const n = window.__nila, lots = n.session.plan.lots.filter((l) => l.style === 'market' && l.district === 'commercial').slice(0, 400).filter((_, i) => i % 50 === 0), out = [];
       for (const l of lots) {

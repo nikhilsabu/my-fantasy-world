@@ -27,7 +27,10 @@ kbd { font: inherit; font-weight: 700; color: var(--cotton); }
 .minimap canvas { width: 100%; height: 100%; border-radius: 50%; }
 .hint { position: absolute; right: 28px; bottom: 24px; display: flex; gap: 16px; font-size: 14px; color: var(--dim); }
 .hint span:first-child { color: var(--gold); font-weight: 700; }
-.fps { position: absolute; right: 28px; top: 92px; display: grid; text-align: right; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--dim); } .fps b { color: var(--cotton); }
+.perf { position: absolute; right: 28px; top: 112px; width: 232px; padding: 12px 14px 10px; background: rgb(14 24 20 / 0.82); border-top: 2px solid var(--gold); color: var(--cotton); font-size: 13px; font-variant-numeric: tabular-nums; }
+.perf header { font-size: 13px; padding-bottom: 6px; } .perf header b { font-size: 24px; font-weight: 700; } .perf header i { float: right; font-style: normal; color: var(--dim); padding-top: 9px; }
+.perf dl { margin: 0; } .perf dl div { display: flex; justify-content: space-between; padding: 3px 0; border-top: 1px solid rgb(255 255 255 / 0.1); } .perf dt { color: var(--dim); } .perf dd { margin: 0; }
+.debug-panel { position: fixed; left: 28px; top: 150px; z-index: 5; display: grid; gap: 4px; padding: 12px 14px; background: rgb(14 24 20 / 0.86); color: #fff; font: 13px/1.4 system-ui, sans-serif; pointer-events: none; } .debug-panel[hidden] { display: none; } .debug-panel i { display: inline-block; width: 14px; height: 3px; margin: 0 8px 3px 0; } .debug-panel em { font-style: normal; opacity: 0.6; }
 .toast { position: absolute; left: 50%; top: 66px; translate: -50% 0; font-size: 21px; font-weight: 700; }
 
 .overlay { position: fixed; inset: 0; display: grid; background: rgb(10 18 14 / .5); }

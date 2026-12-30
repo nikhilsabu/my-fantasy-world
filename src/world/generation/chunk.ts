@@ -1,31 +1,36 @@
-import { SITES } from '../../config/masterplan';
+import { SITES, type Teleport } from '../../config/masterplan';
 import { WORLD } from '../../config/world';
-import { apartment, kerala, villa, village } from '../../buildings/residential/homes';
-import { commercial, market, office } from '../../buildings/commercial/shops';
+import { HOMES } from '../../buildings/residential/homes';
+import { commercial, complex, fishmarket, hotel, hq, market, office, parking, petrol, workshop } from '../../buildings/commercial/shops';
 import { institution, warehouse } from '../../buildings/industrial/sheds';
+import { promenade, PROMENADE_RECT } from '../../infrastructure/waterways/promenade';
 import { buildSite } from '../../buildings/public/sites';
-import type { BuildCtx } from '../../buildings/kit';
+import { type BuildCtx, gateX } from '../../buildings/kit';
+import type { HomeKind } from '../../config/buildings';
+import { type PropBatch, settleProps } from '../../infrastructure/props';
+import { footbridges, furnish, furnishNode, type StreetCtx } from '../../infrastructure/roads/furniture';
 import { buildMetro } from '../../infrastructure/metro/metroMesh';
 import { buildRail } from '../../infrastructure/railway/railMesh';
 import { ROADS } from '../../config/roadClasses';
-import { buildEdge, buildNode, clearRoadCache, RoadBuilder, type RoadMeshData } from '../../infrastructure/roads/roadMesh';
+import { buildEdge, buildNode, buildSlips, clearRoadCache, roadLine, RoadBuilder, type RoadMeshData } from '../../infrastructure/roads/roadMesh';
 import { trimmed } from '../../infrastructure/roads/network';
 import { riverDist } from '../../infrastructure/waterways/river';
-import { newPlants, type Plant, PLANTS } from '../../nature/trees';
+import { newPlants, type Plant, type PlantLists, PLANTS } from '../../nature/trees';
 import { hash2, hashString, Rng } from '../../utils/rng';
 import { distToLine } from '../../utils/spline';
 import type { BaseLand } from '../terrain/base';
 import { coverAt, groundColor } from './landcover';
-import { MeshBuilder, type MeshData } from './MeshBuilder';
+import { MeshBuilder, type MeshData, S as SURF } from './MeshBuilder';
 import { OCC, type Occupancy } from './occupancy';
-import { heightAt, type Lot, type WorldPlan } from './plan';
+import { buildTeleports } from './arrivals';
+import { heightAt, type Lot, type WorldPlan, riverMid } from './plan';
 
 export interface TerrainData { position: Float32Array; normal: Int8Array; color: Uint8Array; index: Uint32Array }
 /** Everything needed to show and collide with one streaming unit. Coordinates are relative to `origin`. */
 export interface UnitData {
   key: string; lod: 0 | 1 | 2; origin: [number, number];
   terrain: TerrainData | null; road: RoadMeshData | null; city: MeshData | null;
-  plants: Record<Plant, Float32Array>; glow: Float32Array;
+  plants: Record<Plant, Float32Array>; props: PropBatch[]; glow: Float32Array;
   /** Physics, only at street detail. */
   solids: Float32Array | null; walk: Float32Array | null;
 }
@@ -37,6 +42,7 @@ export class ChunkFactory {
   private river: (x: number, z: number) => number;
   private ground: (x: number, z: number) => number;
 
+  private arrivals: Teleport[] | null = null;
   constructor(private plan: WorldPlan, private occ: Occupancy, private land: BaseLand) {
     clearRoadCache();
     this.river = (x, z) => riverDist(plan.river, x, z);
@@ -52,6 +58,11 @@ export class ChunkFactory {
   build(key: string, lod: 0 | 1 | 2): UnitData { return key.startsWith('site:') ? this.site(key, lod) : this.chunk(key, lod); }
 
   private site(key: string, lod: 0 | 1 | 2): UnitData {
+    if (key === 'site:promenade') {
+      const [x0, z0, x1, z1] = PROMENADE_RECT, ox = (x0 + x1) / 2, oz = (z0 + z1) / 2, b = new MeshBuilder(ox, oz), plants = newPlants();
+      promenade({ b, rng: new Rng(`${this.plan.seed}:promenade`), lod, ground: this.ground, plants, glow: [] }, this.river, (x) => riverMid(this.plan.river, x));
+      return pack(key, lod, [ox, oz], null, null, b, plants, [], []);
+    }
     const s = SITES.find((q) => q.id === key.slice(5))!, ox = (s.rect[0] + s.rect[2]) / 2, oz = (s.rect[1] + s.rect[3]) / 2;
     const b = new MeshBuilder(ox, oz), plants = newPlants(), glow: number[] = [];
     b.seed = hashString(s.id) & 255;
@@ -64,22 +75,52 @@ export class ChunkFactory {
     const b = new MeshBuilder(ox, oz), rb = new RoadBuilder(ox, oz), walk: number[] = [], glow: number[] = [], plants = newPlants();
     const inChunk = (x: number, z: number) => x >= x0 && x < x0 + S && z >= z0 && z < z0 + S;
     const smooth = (x: number, z: number) => this.land.smooth(x, z), { plan } = this;
-    const ctx = { g: plan.roads, rb, b, walk, glow, lod, ground: this.ground, river: this.river, inChunk, railDist: (x: number, z: number) => distToLine(plan.rail, x, z).d, metroDist: (x: number, z: number) => distToLine(plan.metro, x, z).d };
-    const edges = this.edges.get(key) ?? [];
+    const lots = this.around(cx, cz), gates = this.gates(lots), arrivals = (this.arrivals ??= buildTeleports(plan));
+    const ctx: StreetCtx = {
+      g: plan.roads, rb, b, walk, glow, lod, ground: this.ground, river: this.river, inChunk, railDist: (x: number, z: number) => distToLine(plan.rail, x, z).d, metroDist: (x: number, z: number) => distToLine(plan.metro, x, z).d,
+      entrance: (x, z, r) => gates.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r),
+      arrival: (x, z) => arrivals.some((t) => Math.hypot(t.x - x, t.z - z) < 13),
+      use: (x, z) => { const l = lots.find((q) => inside(q, x, z, 2)); return !l ? 'open' : SHOPS.has(l.style) ? 'shops' : l.arch ? 'homes' : 'open'; },
+    };
+    const edges = this.edges.get(key) ?? [], nodes = this.nodes.get(key) ?? [];
     for (const id of edges) buildEdge(ctx, plan.roads.edges[id]!);
-    for (const id of this.nodes.get(key) ?? []) buildNode(ctx, plan.roads.nodes[id]!);
+    for (const id of nodes) buildNode(ctx, plan.roads.nodes[id]!);
+    buildSlips(ctx);
+    if (lod < 2) for (const id of edges) furnish(ctx, plan.roads.edges[id]!);
+    for (const id of nodes) furnishNode(ctx, plan.roads.nodes[id]!);
+    footbridges(ctx);
     buildRail({ b, lod, smooth, river: this.river, inChunk }, plan.rail);
     buildMetro({ b, lod, smooth, inChunk, lane: (x, z) => this.inLane(x, z) }, plan.metro);
+    this.drives(b, lod, inChunk);
     for (const l of this.lots.get(key) ?? []) {
-      const rng = new Rng(l.seed);
-      b.seed = l.seed & 255;
-      b.push(l.x, l.y + 0.05, l.z, l.yaw);
-      BUILDERS[l.style]?.({ b, rng, lod }, l.w, l.d);
-      b.pop();
-      if (l.style === 'kerala' || l.style === 'village' || l.style === 'villa') this.garden(l, plants);
+      const rng = new Rng(l.seed), y = l.y + 0.05, c = Math.cos(l.yaw), s = Math.sin(l.yaw), tint = new Rng(l.seed ^ 0x5bd1);
+      b.seed = l.seed & 255; b.ground = y;
+      b.push(l.x, y, l.z, l.yaw);
+      const bc: BuildCtx = { b, rng, lod, gate: gateX(l.seed, l.w), set: l.set, fp: l.fp, rise: l.ry - y, arch: l.arch, plant: (kind, lx, lz, k) => { plants[kind].push(l.x + lx * c + lz * s, y - 0.06, l.z - lx * s + lz * c, tint.range(0, 6.3), k, tint.next()); } };
+      (l.arch in HOMES ? HOMES[l.arch as HomeKind] : BUILDERS[l.style])?.(bc, l.w, l.d);
+      b.pop(); b.ground = -1e9;
     }
-    this.vegetation(x0, z0, plants);
+    this.vegetation(x0, z0, lod, plants, edges, lots);
     return pack(key, lod, [ox, oz], this.terrain(x0, z0, lod), rb.data(), b, plants, glow, walk);
+  }
+
+  /** Plots in this chunk and the eight around it. */
+  private around(cx: number, cz: number): Lot[] { const o: Lot[] = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) o.push(...(this.lots.get(`${cx + a},${cz + c}`) ?? [])); return o; }
+  /** Where gates and drives meet the road, so nothing is placed in front of them. */
+  private gates(lots: Lot[]): { x: number; z: number; r: number }[] {
+    const o = lots.filter((l) => l.style !== 'market').map((l) => { const c = Math.cos(l.yaw), s = Math.sin(l.yaw), lx = MID.has(l.style) ? 0 : gateX(l.seed, l.w), lz = l.d / 2 + l.set - l.fp / 2; return { x: l.x + lx * c + lz * s, z: l.z - lx * s + lz * c, r: MID.has(l.style) ? l.w * 0.4 : l.w > 24 ? 3.6 : 2.2 }; });
+    for (const d of this.plan.drives) o.push({ x: d.x1, z: d.z1, r: d.w / 2 + 1 });
+    return o;
+  }
+  /** Paved approaches from landmark gates to the road. */
+  private drives(b: MeshBuilder, lod: number, inChunk: (x: number, z: number) => boolean): void {
+    for (const d of this.plan.drives) {
+      if (!inChunk((d.x0 + d.x1) / 2, (d.z0 + d.z1) / 2)) continue;
+      const l = Math.hypot(d.x1 - d.x0, d.z1 - d.z0) || 1, dx = (d.x1 - d.x0) / l, dz = (d.z1 - d.z0) / l, n = Math.max(1, Math.ceil((l + 2) / 3)), h = d.w / 2;
+      let ry = this.ground(d.x1, d.z1) + 0.3, best = 1e9; for (const e of this.plan.roads.edges) if (e.cls !== 'nh') for (const p of e.pts) { const q = Math.hypot(p.x - d.x1, p.z - d.z1); if (q < best) { best = q; ry = p.y + 0.08; } }
+      const P = (i: number, s: number): [number, number, number] => { const t = -2 + ((l + 2) * i) / n, x = d.x0 + dx * t, z = d.z0 + dz * t, k = Math.max(0, 1 - (l - t) / 7); return [x - dz * s * h, Math.max(this.ground(x, z) + 0.12, 0) * (1 - k) + ry * k, z + dx * s * h]; };
+      for (let i = 0; i < n; i++) { const a = P(i, 1), c = P(i, -1), e = P(i + 1, -1), f = P(i + 1, 1); b.quad(a, f, e, c, 0x9a958a, SURF.paving); if (lod === 0) b.solid((a[0] + e[0]) / 2, (a[1] + e[1]) / 2 - 0.5, (a[2] + e[2]) / 2, Math.abs(dx) > 0.7 ? (l + 2) / n + 0.05 : d.w, 0.5, Math.abs(dx) > 0.7 ? d.w : (l + 2) / n + 0.05); }
+    }
   }
 
   /** True where a pier would block traffic: on a carriageway but off its median. */
@@ -94,38 +135,36 @@ export class ChunkFactory {
     return false;
   }
 
-  private garden(l: Lot, plants: ReturnType<typeof newPlants>): void {
-    const rng = new Rng(l.seed ^ 0x5bd1), c = Math.cos(l.yaw), s = Math.sin(l.yaw);
-    const put = (kind: Plant, lx: number, lz: number, k: number) => { const x = l.x + lx * c + lz * s, z = l.z - lx * s + lz * c; plants[kind].push(x, this.ground(x, z) - 0.1, z, rng.range(0, 6.3), k, rng.next()); };
-    const w = l.w / 2 - 1.3, d = l.d / 2 - 1.4;
-    put('palm', -w, -d, rng.range(0.8, 1.15)); if (rng.chance(0.7)) put(l.style === 'villa' ? 'bush' : 'palm', w, -d, rng.range(0.75, 1.1));
-    if (rng.chance(0.6)) put('broad', rng.chance(0.5) ? w - 0.6 : -w + 0.6, -d + 2, rng.range(0.45, 0.7));
-    if (rng.chance(0.55)) put('banana', w - 0.4, -d + 4, rng.range(0.8, 1.1)); if (rng.chance(0.4)) put('palm', w - 0.3, d - 1, rng.range(0.8, 1));
-    for (let i = 0; i < 4; i++) put('bush', rng.range(-w, w), d - 0.3, rng.range(0.4, 0.75));
-  }
-
-  private vegetation(x0: number, z0: number, plants: ReturnType<typeof newPlants>): void {
-    const S = WORLD.chunk, seed = hashString(this.plan.seed + ':veg'), step = 8;
+  /**
+   * Trees and ground plants by land cover. Every trunk is checked against exact
+   * road, rail and plot geometry, so nothing grows through them.
+   */
+  private vegetation(x0: number, z0: number, lod: 0 | 1 | 2, plants: PlantLists, edgeIds: number[], lots: Lot[]): void {
+    const S = WORLD.chunk, seed = hashString(this.plan.seed + ':veg'), step = 8, { plan } = this;
+    const roads = edgeIds.map((id) => { const e = plan.roads.edges[id]!, pts = roadLine(e).pts; let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const p of pts) { ax = Math.min(ax, p.x); az = Math.min(az, p.z); bx = Math.max(bx, p.x); bz = Math.max(bz, p.z); } return { pts, r: ROADS[e.cls].half + ROADS[e.cls].footpath, box: [ax, az, bx, bz] as const }; });
+    const nodes = plan.roads.nodes.filter((n) => n.x > x0 - 40 && n.x < x0 + S + 40 && n.z > z0 - 40 && n.z < z0 + S + 40);
+    const free = (x: number, z: number, m: number) => {
+      for (const n of nodes) if (Math.hypot(n.x - x, n.z - z) < (n.roundabout || n.bulb || 8) + 3 + m) return false;
+      for (const r of roads) { const q = r.r + m + 0.6; if (x > r.box[0] - q && x < r.box[2] + q && z > r.box[1] - q && z < r.box[3] + q && distToLine(r.pts, x, z).d < q) return false; }
+      for (const l of lots) if (inside(l, x, z, m)) return false;
+      return distToLine(plan.rail, x, z).d > 8 + m;
+    };
     for (let j = 0; j < S / step; j++) for (let i = 0; i < S / step; i++) {
-      const gx = x0 + i * step, gz = z0 + j * step, r = (k: number) => hash2(gx, gz, seed + k);
-      let x = gx + step / 2, z = gz + step / 2;
-      const w = this.river(x, z), slope = Math.abs(this.ground(x + 5, z) - this.ground(x - 5, z)) / 10 + Math.abs(this.ground(x, z + 5) - this.ground(x, z - 5)) / 10, cover = coverAt(x, z, w, slope, this.plan.seed);
-      const planted = cover === 'coconut' || cover === 'rubber' || cover === 'banana', jit = planted ? 1.4 : step * 0.9;
-      x += (r(1) - 0.5) * jit; z += (r(2) - 0.5) * jit;
-      const o = this.occ.get(x, z), k = r(3);
-      if (o !== OCC.free && !(o === OCC.water && w > 1.5)) continue;
-      // Keep canopies off roads, rails and roofs.
-      const clear = (m: number) => { for (const [a, c] of [[m, 0], [-m, 0], [0, m], [0, -m]] as const) { const q = this.occ.get(x + a, z + c); if (q !== 0 && q !== 3) return false; } return true; };
-      const y = this.ground(x, z) - 0.12;
-      if (y < 0.15) continue;
-      const put = (kind: Plant, s: number) => plants[kind].push(x, y, z, r(4) * 6.283, s, r(5));
-      if (cover === 'wetland') { if (k < 0.2 && clear(4)) put('palm', 0.8 + r(6) * 0.4); else if (k < 0.5) put('bush', 0.7 + r(6) * 0.9); else if (k < 0.6 && clear(5)) put('broad', 0.6 + r(6) * 0.5); }
-      else if (cover === 'coconut') { if (k < 0.72 && clear(3)) put('palm', 0.85 + r(6) * 0.35); else if (k > 0.94) put('banana', 1); }
-      else if (cover === 'rubber') { if (k < 0.85 && clear(3)) put('broad', 0.62 + r(6) * 0.22); }
-      else if (cover === 'banana') { if (k < 0.9) put('banana', 0.8 + r(6) * 0.45); }
-      else if (cover === 'grass') { if (k < 0.12 && clear(4)) put('palm', 0.8 + r(6) * 0.4); else if (k < 0.27 && clear(5)) put('broad', 0.7 + r(6) * 0.6); else if (k < 0.4) put('bush', 0.5 + r(6) * 0.9); else if (k < 0.43) put('banana', 0.9); }
-      else if (cover === 'urban') { if (k < 0.07 && clear(4)) put('broad', 0.6 + r(6) * 0.45); else if (k < 0.12 && clear(3)) put('palm', 0.8 + r(6) * 0.3); else if (k < 0.2) put('bush', 0.4 + r(6) * 0.6); }
-      else if (cover === 'paddy') { if (k < 0.018 && clear(4)) put('palm', 1); }
+      const gx = x0 + i * step, gz = z0 + j * step, r = (k: number) => hash2(gx, gz, seed + k), cx = gx + step / 2, cz = gz + step / 2;
+      const w = this.river(cx, cz), slope = Math.abs(this.ground(cx + 5, cz) - this.ground(cx - 5, cz)) / 10 + Math.abs(this.ground(cx, cz + 5) - this.ground(cx, cz - 5)) / 10, cover = coverAt(cx, cz, w, slope, plan.seed), k = r(3), s = r(6);
+      const at = (kind: Plant, x: number, z: number, size: number, m: number, q: number) => { const o = this.occ.get(x, z), wet = this.river(x, z); if ((o !== OCC.free && !(o === OCC.water && wet > 1.5) && !(o === OCC.lot)) || !free(x, z, m)) return; const y = this.ground(x, z) - 0.1; if (y > 0.15) plants[kind].push(x, y, z, hash2(x, z, q) * 6.283, size, hash2(z, x, q)); };
+      const jit = cover === 'coconut' || cover === 'rubber' || cover === 'banana' ? 1.4 : step * 0.9, x = cx + (r(1) - 0.5) * jit, z = cz + (r(2) - 0.5) * jit, put = (kind: Plant, size: number, m = 1.2) => at(kind, x, z, size, m, seed);
+      if (cover === 'wetland') { if (k < 0.2) put('palm', 0.8 + s * 0.4); else if (k < 0.28) put('bamboo', 0.7 + s * 0.4, 2); else if (k < 0.55) put('bush', 0.9 + s * 1.2); else if (k < 0.62) put('mango', 0.6 + s * 0.5, 2.5); }
+      else if (cover === 'coconut') { if (k < 0.72) put('palm', 0.85 + s * 0.35); else if (k > 0.94) put('banana', 1); else if (k > 0.86) put('areca', 0.9 + s * 0.3); }
+      else if (cover === 'rubber') { if (k < 0.93) put('rubber', 0.86 + s * 0.26); }
+      else if (cover === 'banana') { if (k < 0.9) put('banana', 0.8 + s * 0.45); }
+      else if (cover === 'grass') { if (k < 0.1) put('palm', 0.8 + s * 0.4); else if (k < 0.18) put('mango', 0.7 + s * 0.5, 2.5); else if (k < 0.235) put('jack', 0.7 + s * 0.4, 2); else if (k < 0.243) put('banyan', 0.8 + s * 0.35, 6); else if (k < 0.27) put('areca', 0.9 + s * 0.3); else if (k < 0.29) put('bamboo', 0.7 + s * 0.4, 2); else if (k < 0.42) put('bush', 0.7 + s * 1.1, 0.8); else if (k < 0.45) put('flower', 0.8 + s * 0.6, 0.8); else if (k < 0.48) put('banana', 0.9); }
+      else if (cover === 'urban') { if (k < 0.12) put('mango', 0.55 + s * 0.5, 2.2); else if (k < 0.13) put('banyan', 0.7 + s * 0.2, 5); else if (k < 0.27) put('palm', 0.78 + s * 0.35); else if (k < 0.33) put('jack', 0.6 + s * 0.35, 2); else if (k < 0.37) put('areca', 0.85 + s * 0.3); else if (k < 0.4) put('banana', 0.9); else if (k < 0.58) put('bush', 0.5 + s * 0.9, 0.6); else if (k < 0.65) put('flower', 0.6 + s * 0.6, 0.6); }
+      else if (cover === 'paddy') { if (k < 0.016) put('palm', 1); }
+      if (lod || cover === 'lawn') continue;
+      // Ground cover, only where it can be seen.
+      const n = cover === 'paddy' ? 20 : cover === 'urban' ? 7 : cover === 'rubber' ? 3 : 8;
+      for (let q = 0; q < n; q++) { const px = gx + r(20 + q) * step, pz = gz + r(40 + q) * step; if (cover === 'paddy') { const fx = (px + 14 * Math.sin(pz / 70)) / 29.5, fz = (pz + 12 * Math.sin(px / 84)) / 24; if (Math.max(Math.abs(fx - Math.floor(fx) - 0.5), Math.abs(fz - Math.floor(fz) - 0.5)) > 0.455) continue; at('paddy', px, pz, 0.8 + r(60 + q) * 0.5, 0.3, seed + q); } else at('grass', px, pz, 0.7 + r(60 + q) * 0.9, 0.15, seed + q); }
     }
   }
 
@@ -159,11 +198,13 @@ export class ChunkFactory {
   }
 }
 
-const BUILDERS: Record<string, (c: BuildCtx, w: number, d: number) => void> = { market, commercial, office, apartment, villa, kerala, village, warehouse, institution };
+const BUILDERS: Record<string, (c: BuildCtx, w: number, d: number) => void> = { market, commercial, office, hq, hotel, complex, parking, petrol, workshop, fishmarket, warehouse, institution };
+const SHOPS = new Set(['market', 'commercial', 'complex', 'fishmarket', 'workshop']), MID = new Set(['commercial', 'petrol', 'workshop', 'fishmarket']);
+const inside = (l: Lot, x: number, z: number, m: number): boolean => { const dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz > 3600) return false; const c = Math.cos(l.yaw), s = Math.sin(l.yaw); return Math.abs(dx * c - dz * s) < l.w / 2 + m && Math.abs(dx * s + dz * c) < l.d / 2 + m; };
 
-function pack(key: string, lod: 0 | 1 | 2, origin: [number, number], terrain: TerrainData | null, road: RoadMeshData | null, b: MeshBuilder, plants: ReturnType<typeof newPlants>, glow: number[], walk: number[]): UnitData {
-  const P = Object.fromEntries(PLANTS.map((p) => [p, Float32Array.from(plants[p])])) as Record<Plant, Float32Array>;
-  return { key, lod, origin, terrain, road, city: b.data(), plants: P, glow: Float32Array.from(glow), solids: lod === 0 ? Float32Array.from(b.solids) : null, walk: lod === 0 ? Float32Array.from(walk) : null };
+function pack(key: string, lod: 0 | 1 | 2, origin: [number, number], terrain: TerrainData | null, road: RoadMeshData | null, b: MeshBuilder, plants: PlantLists, glow: number[], walk: number[]): UnitData {
+  const P = Object.fromEntries(PLANTS.map((p) => [p, Float32Array.from(plants[p])])) as Record<Plant, Float32Array>, props = settleProps(b, lod);
+  return { key, lod, origin, terrain, road, city: b.data(), plants: P, props, glow: Float32Array.from(glow), solids: lod === 0 ? Float32Array.from(b.solids) : null, walk: lod === 0 ? Float32Array.from(walk) : null };
 }
 
 export function transferables(u: UnitData): ArrayBuffer[] {
