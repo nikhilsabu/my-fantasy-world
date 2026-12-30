@@ -3,11 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { PlayerRig, player, teleport } from '../cameras/PlayerRig';
-import { Walker } from '../characters/Walker';
+import { type Explorer, loadExplorer } from '../characters/Explorer';
 import { QUALITY } from '../config/world';
 import { makeAir, updateAir, WEATHER } from '../lighting/atmosphere';
 import { createLibrary, type Library, shared } from '../materials/library';
-import { useGame } from '../stores/game';
+import { isAirView, useGame } from '../stores/game';
 import { Rain } from '../weather/rain';
 import { ChunkManager } from '../world/chunks/ChunkManager';
 import { buildHorizon } from '../world/environment/horizon';
@@ -18,7 +18,7 @@ import type { DebugOverlay } from '../debug/DebugOverlay';
 import { attachInput } from './input';
 import { nearestRoad, type Session } from './session';
 
-interface Runtime { debug?: DebugOverlay; lib: Library; chunks: ChunkManager; rig: PlayerRig; walker: Walker; sky: Sky; water: Water; rain: Rain; horizon: ReturnType<typeof buildHorizon>; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; envScene: THREE.Scene; envSky: Sky; pmrem: THREE.PMREMGenerator; env: THREE.WebGLRenderTarget | null; envKey: string }
+interface Runtime { debug?: DebugOverlay; lib: Library; chunks: ChunkManager; rig: PlayerRig; walker: Explorer; sky: Sky; water: Water; rain: Rain; horizon: ReturnType<typeof buildHorizon>; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; envScene: THREE.Scene; envSky: Sky; pmrem: THREE.PMREMGenerator; env: THREE.WebGLRenderTarget | null; envKey: string }
 
 /** Owns everything drawn. Remounted when the graphics preset changes. */
 export function GameWorld({ session }: { session: Session }) {
@@ -29,11 +29,12 @@ export function GameWorld({ session }: { session: Session }) {
   useEffect(() => {
     let dead = false, cleanup = () => {};
     const q = QUALITY[quality];
-    void createLibrary(!q.envLighting).then((lib) => {
+    void Promise.all([createLibrary(!q.envLighting), loadExplorer()]).then(([lib, walker]) => {
       if (dead) return lib.dispose();
       const { plan, worker, physics } = session;
       gl.shadowMap.enabled = q.shadows > 0; gl.shadowMap.type = THREE.PCFShadowMap;
-      const chunks = new ChunkManager(worker, lib, physics, q), walker = new Walker(lib.city), sky = new Sky(lib.noise), water = new Water(plan, lib.waterNormal, q.fancyWater), rain = new Rain(quality === 'low' ? 2200 : 5200), horizon = buildHorizon(plan);
+      const chunks = new ChunkManager(worker, lib, physics, q), sky = new Sky(lib.noise), water = new Water(plan, lib.waterNormal, q.fancyWater), rain = new Rain(quality === 'low' ? 2200 : 5200), horizon = buildHorizon(plan);
+      walker.configure({ shadows: q.shadows > 0, envLighting: q.envLighting });
       const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x887766, 1);
       if (q.shadows) { const c = sun.shadow.camera, r = q.shadowRange; sun.castShadow = true; sun.shadow.mapSize.set(q.shadows, q.shadows); c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 700; sun.shadow.normalBias = 0.12; sun.shadow.bias = -0.0004; }
       scene.fog = new THREE.FogExp2(0xffffff, 0.001);
@@ -46,12 +47,12 @@ export function GameWorld({ session }: { session: Session }) {
       if (!player.spawned) { const s = session.teleports[0]!; teleport(s.x, s.z, s.look); }
       // The debug view exists in development builds only, and is loaded the first time it can be used.
       if (import.meta.env.DEV || import.meta.env.VITE_DEBUG_VIEW) void import('../debug/DebugOverlay').then(({ DebugOverlay }) => { if (dead) return; const d = new DebugOverlay(session); scene.add(d.root); r.debug = d; });
-      Object.assign(window, { __nila: { game: useGame, player, teleport, rig, chunks, session, gl, scene, camera, air: air.current } });
+      Object.assign(window, { __nila: { game: useGame, player, teleport, rig, walker, chunks, session, gl, scene, camera, air: air.current } });
       cleanup = () => {
         worker.removeEventListener('message', onMsg); rt.current = null;
         scene.remove(chunks.root, walker.root, sky.mesh, water.mesh, rain.mesh, horizon.group, sun, sun.target, hemi); scene.environment = null; scene.fog = null;
         if (r.debug) { scene.remove(r.debug.root); r.debug.dispose(); }
-        chunks.dispose(); walker.dispose(); sky.dispose(); envSky.dispose(); water.dispose(); rain.dispose(); horizon.dispose(); sun.dispose(); r.env?.dispose(); r.pmrem.dispose(); lib.dispose();
+        chunks.dispose(); sky.dispose(); envSky.dispose(); water.dispose(); rain.dispose(); horizon.dispose(); sun.dispose(); r.env?.dispose(); r.pmrem.dispose(); lib.dispose();
       };
     }).catch((e: Error) => useGame.getState().set({ phase: 'error', error: e.message }));
     return () => { dead = true; cleanup(); };
@@ -66,7 +67,7 @@ export function GameWorld({ session }: { session: Session }) {
     session.physics.step(dt);
     r.rig.update(cam, dt);
     r.debug?.update(cam.position);
-    r.chunks.update(cam, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
+    r.chunks.update(cam, !isAirView(g.view) ? v.set(player.x, player.y, player.z) : cam.position, dt);
 
     // Atmosphere.
     const a = air.current; updateAir(a, g.hour, WEATHER[g.weather], c.time < 0.5 ? 10 : dt);
@@ -79,7 +80,7 @@ export function GameWorld({ session }: { session: Session }) {
     r.sun.color.copy(a.sun); r.sun.intensity = a.sunI; r.hemi.color.copy(a.amb); r.hemi.groundColor.copy(a.gnd); r.hemi.intensity = a.ambI * (q.envLighting ? 1.25 : 2.1);
     gl.toneMappingExposure = a.exposure;
     // Shadow frustum follows the viewer in whole texels, so edges do not crawl.
-    const low = cam.position.y - player.y > 60 ? cam.position : v.set(player.x, player.y, player.z), focus = g.view === 'fly' || g.view === 'drone' ? cam.position : low, tx = q.shadows ? (q.shadowRange * 2) / q.shadows : 1;
+    const low = cam.position.y - player.y > 60 ? cam.position : v.set(player.x, player.y, player.z), focus = isAirView(g.view) ? cam.position : low, tx = q.shadows ? (q.shadowRange * 2) / q.shadows : 1;
     cam.getWorldDirection(w); w.y = 0; w.normalize().multiplyScalar(q.shadowRange * 0.55);
     r.sun.target.position.set(Math.round((focus.x + w.x) / tx / 8) * tx * 8, 8, Math.round((focus.z + w.z) / tx / 8) * tx * 8); r.sun.position.copy(r.sun.target.position).addScaledVector(a.dir, 340); r.sun.target.updateMatrixWorld();
     // Image-based light, refreshed when the sky has changed enough to notice.
@@ -88,7 +89,7 @@ export function GameWorld({ session }: { session: Session }) {
     // Loading, location and statistics.
     if (g.phase === 'loading') { const total = Math.max(1, r.chunks.queue + r.chunks.loaded), p = r.chunks.loaded / total; g.set({ loadLabel: 'Building the streets around you', loadProgress: 0.7 + 0.3 * p }); if (r.chunks.solidAt(player.x, player.z) && r.chunks.loaded > 24) g.set({ phase: 'ready', loadProgress: 1 }); }
     c.frames++; c.stat += delta; c.loc += delta;
-    if (c.loc > 0.5) { c.loc = 0; const fl = g.view === 'fly' || g.view === 'drone', x = fl ? cam.position.x : player.x, z = fl ? cam.position.z : player.z, d = districtAt(x, z).id, n = nearestRoad(session.plan, x, z), road = n && n.d < 45 ? n.name : ''; if (d !== g.district || road !== g.road) g.set({ district: d, road }); }
+    if (c.loc > 0.5) { c.loc = 0; const fl = isAirView(g.view), x = fl ? cam.position.x : player.x, z = fl ? cam.position.z : player.z, d = districtAt(x, z).id, n = nearestRoad(session.plan, x, z), road = n && n.d < 45 ? n.name : ''; if (d !== g.district || road !== g.road) g.set({ district: d, road }); }
     if (c.stat > 0.5) { const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; g.set({ stats: { fps: Math.round(c.frames / c.stat), calls: gl.info.render.calls, tris: gl.info.render.triangles, units: r.chunks.loaded, queue: r.chunks.queue, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0, scale: gl.getPixelRatio(), ...r.chunks.counts(session.plan.lots) } }); c.frames = 0; c.stat = 0; }
   });
 

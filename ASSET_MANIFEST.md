@@ -1,18 +1,32 @@
 # Asset manifest
 
-Nothing in Phases 1 and 2 was downloaded from a model, texture or sound library.
+The player character is the only asset that starts from an outside library. Everything else is made in this project.
 
 ## Made for this project
 
 | Asset | Source |
 | --- | --- |
-| Buildings, vehicles, trains, aircraft, trees, people, street furniture | Generated in code (`src/buildings`, `src/vehicles`, `src/nature`, `src/characters`, `src/infrastructure`) |
+| Buildings, vehicles, trains, aircraft, trees, street furniture | Generated in code (`src/buildings`, `src/vehicles`, `src/nature`, `src/infrastructure`) |
 | Wall, road, ground, water and leaf textures | Generated when the game starts (`src/materials/textures.ts`, `src/materials/surfaces.ts`) |
 | Close-up relief for asphalt, concrete, plaster, brick, laterite, stone, wood, grass, soil, rust, terracotta and bark | Computed when the game starts (`src/materials/surfaces.ts`) |
 | Shop, station and direction signs | Drawn when the game starts from the texts in `src/config/signs.ts` |
 | Sky, clouds, hills and rain | Shaders (`src/world/environment`, `src/weather`) |
 
 Business, street and place names are invented for the game or are general words. Buildings suggest Kerala styles and do not copy particular real buildings. No logos or liveries of real operators are used.
+
+## Player character (`src/assets/character.glb`, 1.6 MB)
+
+An original young Kerala man, built by the scripts in `tools/character` with Blender 5.3. It is not a likeness of a real person.
+
+| Part | Source | Licence |
+| --- | --- | --- |
+| Body mesh, shape targets, skeleton and weights, base skins, eyes, teeth, brows, lashes | MakeHuman, by Data Collection AB, Joel Palmius and Jonas Hauquier. Read from the packages `anny` 0.6.2 and `ara3d-data` 1.4.0 | CC0 1.0 |
+| Hair cards, and the shirt cut taken from a suit | MakeHuman community packs hair01 and suits01 (authors include culturalibre, Margaret Toigo, Elvaerwyn, mindfront) | CC0 1.0 |
+| Face shapes for blinking, talking and smiling | MakeHuman face units, by Mika Suominen | CC0 1.0 |
+| Face mix, skin tone, beard, shirt cloth, rolled cuffs, mundu and kasavu border, sandals, watch, phone | Made for this project (`tools/character/build.py`) | Project |
+| All 17 movements | Made for this project from calculations, no motion capture (`tools/character/animate.py`) | Project |
+
+To rebuild it: `python tools/character/make.py OUT`, then `node tools/character/pack.mjs OUT/raw.glb src/assets/character.glb`. The sources and versions are named at the top of each script.
 
 ## Fonts
 

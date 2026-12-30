@@ -31,6 +31,7 @@ kbd { font: inherit; font-weight: 700; color: var(--cotton); }
 .perf header { font-size: 13px; padding-bottom: 6px; } .perf header b { font-size: 24px; font-weight: 700; } .perf header i { float: right; font-style: normal; color: var(--dim); padding-top: 9px; }
 .perf dl { margin: 0; } .perf dl div { display: flex; justify-content: space-between; padding: 3px 0; border-top: 1px solid rgb(255 255 255 / 0.1); } .perf dt { color: var(--dim); } .perf dd { margin: 0; }
 .debug-panel { position: fixed; left: 28px; top: 150px; z-index: 5; display: grid; gap: 4px; padding: 12px 14px; background: rgb(14 24 20 / 0.86); color: #fff; font: 13px/1.4 system-ui, sans-serif; pointer-events: none; } .debug-panel[hidden] { display: none; } .debug-panel i { display: inline-block; width: 14px; height: 3px; margin: 0 8px 3px 0; } .debug-panel em { font-style: normal; opacity: 0.6; }
+.prompt { position: absolute; left: 50%; bottom: 92px; translate: -50% 0; margin: 0; font-size: 17px; font-weight: 600; }
 .toast { position: absolute; left: 50%; top: 66px; translate: -50% 0; font-size: 21px; font-weight: 700; }
 
 .overlay { position: fixed; inset: 0; display: grid; background: rgb(10 18 14 / .5); }

@@ -20,10 +20,15 @@ npm run preview    # serve the production build
 | Key | Action |
 | --- | --- |
 | W A S D, mouse | Move and look |
-| Shift | Sprint, or fly faster |
+| Shift | Run, then sprint if held, or fly faster |
 | Space / Q | Jump, or rise and descend when flying |
 | C | First person, third person, drone |
+| E | Sit on a bench or get into a parked auto, and get up again |
+| 1 / 2 / 3 | Look around / talk / use the phone |
+| Scroll / X | Camera distance / other shoulder |
 | F | Free camera |
+| V | Cinematic camera: slow and smooth, scroll changes the lens |
+| H | Hide or show the display, for screenshots |
 | M | City map: click a road or district to travel |
 | G | Go to a district or landmark |
 | T / R | Change time / weather |

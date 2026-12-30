@@ -1,6 +1,6 @@
 // Plays the built game in Chromium and checks that it works.
 //   npm run build && npm run verify            all checks
-//   npm run verify -- arrivals|walk|controls   one group (with NILA_URL set, groups can run side by side)
+//   npm run verify -- arrivals|walk|controls|character   one group (with NILA_URL set, groups can run side by side)
 // Movement is simulated at a fixed 60 steps a second, so results do not depend on the frame rate.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -39,7 +39,7 @@ try {
         const heights = [], p = n.player; let reached = 0;
         key('keydown', 'KeyW');
         for (const [x, z] of points) {
-          let t = 0; const limit = Math.hypot(x - p.x, z - p.z) / 3.4 * 1.6 + 2;
+          let t = 0; const limit = Math.hypot(x - p.x, z - p.z) / 2 * 2.4 + 2;
           while (Math.hypot(x - p.x, z - p.z) > 0.6 && t < limit) {
             if (!this.solid()) { await new Promise((r) => setTimeout(r, 60)); continue; }
             p.yaw = Math.atan2(x - p.x, z - p.z); this.sim(1 / 60); t += 1 / 60;
@@ -57,7 +57,7 @@ try {
   if (group('arrivals')) {
     for (const t of await page.evaluate(() => window.__nila.session.teleports)) {
       await arrive(t.x, t.z, t.look);
-      const r = await page.evaluate(() => { const { player: p, session: s } = window.__nila, x = p.x, z = p.z, y = p.y; let free = 0; for (const c of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) { p.x = x; p.y = y; p.z = z; window.T.hold([c], 0.7); if (Math.hypot(p.x - x, p.z - z) > 1) free++; } return { free, y, under: s.physics.ray({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 5) - 0.5, moved: Math.hypot(x - 0, 0) }; });
+      const r = await page.evaluate(() => { const { player: p, session: s } = window.__nila, x = p.x, z = p.z, y = p.y; let free = 0; for (const c of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) { p.x = x; p.y = y; p.z = z; window.T.hold([c], 1.3); if (Math.hypot(p.x - x, p.z - z) > 1) free++; } return { free, y, under: s.physics.ray({ x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 5) - 0.5, moved: Math.hypot(x - 0, 0) }; });
       check(`arrive on foot: ${t.name}`, r.free >= 2 && Math.abs(r.under) < 0.12, `free directions ${r.free}/4, gap under feet ${r.under.toFixed(2)} m`);
     }
   }
@@ -77,7 +77,7 @@ try {
     const r = await page.evaluate((road) => window.T.walk(road.slice(1)), road);
     check('walk across the Nila Avenue river bridge', r.reached === r.of && Math.max(...r.heights) > 7, `${r.reached}/${r.of} points, highest ${Math.max(...r.heights)} m, lowest ${Math.min(...r.heights)} m`);
     // From the back path to the river walk, then over the arched footbridge to the south bank.
-    await arrive(-660, 838, [-628, 860]);
+    await arrive(-660, 838, [-628, 860]); await page.waitForFunction(() => window.__nila.chunks.queue === 0, null, { timeout: 60000 });
     const f = await page.evaluate(async () => {
       const n = window.__nila; const deck = []; n.session.physics.eachBox((x, y, z, w, h, d) => { if (Math.abs(x + 628) < 0.01 && Math.abs(w - 1.8) < 0.01) deck.push([z, y + h]); });
       deck.sort((a, b) => a[0] - b[0]); if (deck.length < 10) return { reached: 0, of: 1, heights: [0], boxes: deck.length };
@@ -122,6 +122,53 @@ try {
     for (const q of ['medium', 'low', 'medium', 'low']) { await page.evaluate((q) => window.__nila.game.getState().set({ quality: q }), q); await page.waitForTimeout(700); }
     await settle(); await page.waitForTimeout(600); const m1 = await mem();
     check('changing graphics quality frees the old world', m1.g <= m0.g * 1.1 && m1.t <= m0.t + 2 && m1.c <= m0.c * 1.1, `geometries ${m0.g} > ${m1.g}, textures ${m0.t} > ${m1.t}, colliders ${m0.c} > ${m1.c}`);
+  }
+  if (group('character')) {
+    await arrive(-85, -11, [-15, 10]);
+    // Feet: a foot that carries the body must stay where it is, and no foot may go below the floor. Walking has a flat phase,
+    // so only that is measured; in a run the toe joint rolls over the ball of the foot, which allows a little movement.
+    const feet = await page.evaluate(() => {
+      const n = window.__nila, p = n.player, key = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c })), out = {};
+      const x0 = p.x, z0 = p.z, y0 = p.y;
+      for (const [name, codes, settle] of [['walk', ['KeyW'], 1.2], ['run', ['KeyW', 'ShiftLeft'], 0.65], ['sprint', ['KeyW', 'ShiftLeft'], 2.4]]) {
+        n.teleport(-85, -11, [-15, 10]); window.T.sim(1); p.yaw = Math.PI; codes.forEach((c) => key('keydown', c)); window.T.sim(settle);
+        const slides = []; let low = 9, last = null, speed = 0;
+        for (let i = 0; i < 45; i++) {
+          window.T.sim(1 / 60); speed = p.speed; const now = ['l', 'r'].map((s) => ({ toe: n.walker.bone(`ball_${s}`), heel: n.walker.bone(`foot_${s}`) }));
+          now.forEach((f, k) => { const floor = p.y + 1 - n.session.physics.ray({ x: f.toe.x, y: p.y + 1, z: f.toe.z }, { x: 0, y: -1, z: 0 }, 3), h = f.toe.y - floor; low = Math.min(low, h); const up = f.heel.y - floor; f.flat = h < 0.036 && (name !== 'walk' || up < 0.1); if (last?.[k].flat && f.flat) slides.push(Math.hypot(f.toe.x - last[k].x, f.toe.z - last[k].z) * 60); f.h = h; f.x = f.toe.x; f.z = f.toe.z; }); last = now;
+        }
+        codes.forEach((c) => key('keyup', c)); slides.sort((a, b) => a - b); out[name] = { speed: +speed.toFixed(2), slide: +(slides[Math.floor(slides.length / 2)] ?? 9).toFixed(2), contacts: slides.length, low: +low.toFixed(3) };
+      }
+      p.x = x0; p.z = z0; p.y = y0; return out;
+    });
+    for (const [n, f] of Object.entries(feet)) check(`feet stay planted: ${n}`, f.contacts > 3 && f.slide < f.speed * 0.06 && f.low > -0.005, `${f.speed} m/s, planted foot moves ${f.slide} m/s, lowest toe joint ${f.low} m above the floor`);
+    const act = await page.evaluate(async () => {
+      const n = window.__nila, p = n.player, a = n.rig.actions, tap = (c) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: c })); }, top = () => Object.entries(n.walker.debug.weights).sort((x, y) => y[1] - x[1])[0][0], out = {};
+      const close = async (test, f, r) => { n.teleport(-85, -11, [-15, 10]); window.T.sim(0.5); const L = []; n.session.physics.eachBox((x, y, z, w, h, d, yaw) => { if (test(w, h, d)) L.push([x, y, z, yaw, Math.hypot(x - p.x, z - p.z), h]); }); L.sort((x, y) => x[4] - y[4]); const b = L[0], S = Math.sin(b[3]), C = Math.cos(b[3]); p.x = b[0] + S * f - C * r; p.z = b[2] + C * f + S * r; p.y = b[1] - b[5] + 0.1; p.yaw = Math.atan2(b[0] - p.x, b[2] - p.z); window.T.sim(0.5); return b; };
+      n.teleport(-85, -11, [-15, 10]); window.T.sim(1); tap('Digit1'); window.T.sim(1); out.look = top(); window.T.sim(6); tap('Digit2'); window.T.sim(1); out.talk = n.walker.share.talk; tap('Digit3'); window.T.sim(1.2); out.phone = n.walker.share.phone; tap('Digit3'); window.T.sim(0.5);
+      const e = 0.02; let b = await close((w, h, d) => Math.abs(h - 0.25) < e && w > 0.8 && w < 1.1 && d > 0.23 && d < 0.3, 1, 0.2); out.benchPrompt = n.game.getState().prompt; tap('KeyE'); window.T.sim(4.5); out.sit = [a.phase, top()]; const hips = n.walker.bone('pelvis'); out.seat = +(hips.y - (b[1] + b[5])).toFixed(2); out.over = +Math.hypot(hips.x - b[0], hips.z - b[2]).toFixed(2); tap('KeyE'); window.T.sim(2.5); out.stood = a.phase;
+      b = await close((w, h, d) => Math.abs(w - 0.65) < e && Math.abs(h - 0.85) < e && Math.abs(d - 1.3) < e, 0.3, 1.3); tap('KeyE'); window.T.sim(5); out.auto = [a.phase, top()]; const s = n.walker.bone('pelvis'); out.inside = +Math.hypot(s.x - b[0], s.z - b[2]).toFixed(2); tap('KeyE'); window.T.sim(1); out.leaving = top(); window.T.sim(2); out.out = a.phase; const x = p.x, z = p.z; window.T.hold(['KeyS'], 1); out.free = Math.hypot(p.x - x, p.z - z) > 1; return out;
+    });
+    check('1, 2 and 3 look around, talk and use the phone', act.look === 'look' && act.talk > 0.9 && act.phone > 0.9);
+    check('E sits on a bench and stands up again', act.benchPrompt === 'Sit down' && act.sit.join() === 'on,sit' && act.stood === null && act.seat > 0.02 && act.seat < 0.2 && act.over < 0.5, JSON.stringify([act.sit, `hips ${act.seat} m above the seat`]));
+    check('E gets into an auto and out again', act.auto.join() === 'on,drive' && act.inside < 0.35 && act.leaving === 'exit' && act.out === null && act.free, JSON.stringify([act.auto, `hips ${act.inside} m from its middle`]));
+    // The camera, turned all the way round at each place, must never be inside a solid box or a trunk, nor have one between it and the player.
+    const cam = await page.evaluate(async () => {
+      const n = window.__nila, p = n.player, ph = n.session.physics, R = { frames: 0, inside: 0, blocked: 0, far: [], high: [] };
+      for (const t of n.session.teleports.filter((_, i) => i % 3 === 0)) {
+        n.teleport(t.x, t.z, t.look); n.rig.update(n.camera, 1 / 60); while (!window.T.solid()) await new Promise((r) => setTimeout(r, 60)); window.T.sim(1);
+        const boxes = []; ph.boxesNear({ x: p.x, y: p.y + 1.5, z: p.z }, 12, (b) => boxes.push(b));
+        const near = boxes.map((b) => [Math.hypot(b.x - p.x, b.z - p.z), b]).sort((a, b) => a[0] - b[0])[0]?.[1]; if (near) { p.yaw = Math.atan2(p.x - near.x, p.z - near.z) + Math.PI; window.T.hold(['KeyW'], 1.5); }
+        for (let i = 0; i < 120; i++) { p.yaw += Math.PI / 60; p.pitch = -0.35 + 0.4 * Math.sin(i / 9); window.T.sim(1 / 60); const c = n.camera.position, h = { x: p.x, y: p.y + 1.62, z: p.z }, d = { x: c.x - h.x, y: c.y - h.y, z: c.z - h.z }, l = Math.hypot(d.x, d.y, d.z); R.frames++; R.far.push(l); R.high.push(c.y - p.y); for (const b of boxes) { const S = Math.sin(b.yaw), C = Math.cos(b.yaw), dx = c.x - b.x, dz = c.z - b.z; if (Math.abs(dx * C - dz * S) < b.w && Math.abs(c.y - b.y) < b.h && Math.abs(dx * S + dz * C) < b.d) { R.inside++; break; } } }
+      }
+      R.far.sort((a, b) => a - b); R.high.sort((a, b) => a - b); return { frames: R.frames, inside: R.inside, shortest: +R.far[0].toFixed(2), usual: +R.far[R.far.length >> 1].toFixed(2) };
+    });
+    check('the camera never enters a wall, pillar, tree or vehicle', cam.inside === 0 && cam.usual > 3.5 && cam.usual < 5, JSON.stringify(cam));
+    const stay = await page.evaluate(() => { const n = window.__nila, p = n.player, x = p.x, z = p.z; n.game.getState().set({ view: 'fly' }); window.T.hold(['KeyW', 'ShiftLeft'], 1.5); const c = n.camera.position, r = [Math.hypot(p.x - x, p.z - z), Math.hypot(c.x - x, c.z - z)]; n.game.getState().set({ view: 'third' }); window.T.sim(0.5); return r; });
+    check('the character stays where it is while the camera flies off', stay[0] < 0.1 && stay[1] > 50, stay.map((v) => v.toFixed(1)).join(' m and ') + ' m');
+    const st = (k) => page.evaluate((k) => window.__nila.game.getState()[k], k); await page.keyboard.press('v'); await page.waitForTimeout(400); const cv = await st('view'), hud = await page.locator('.minimap').count(); await page.mouse.wheel(0, -400); await page.evaluate(() => window.T.sim(2)); const lens = await page.evaluate(() => window.__nila.camera.fov); await page.keyboard.press('v');
+    check('V opens the cinematic camera, without the display, and scroll changes the lens', cv === 'cinema' && hud === 0 && lens < 40 && (await st('view')) !== 'cinema', `lens ${lens.toFixed(0)}°`);
+    await page.keyboard.press('h'); await page.waitForTimeout(100); const hid = await page.locator('.minimap').count(); await page.keyboard.press('h'); await page.waitForTimeout(100); check('H hides and shows the display', hid === 0 && (await page.locator('.minimap').count()) === 1);
   }
   check('no errors in the browser console', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
   mkdirSync('artifacts', { recursive: true }); await page.screenshot({ path: `artifacts/verify-${only ?? 'all'}.png` });
