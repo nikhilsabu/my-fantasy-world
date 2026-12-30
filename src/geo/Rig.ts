@@ -13,6 +13,8 @@ export const VIEWS: View[] = [
   { id: 'chalikkadavu', label: 'Chalikkadavu', target: [1109, -190], from: [-250, 105, 190] },
 ];
 const FEET = 1.65;
+/** Entrance side of a building: a point and the way it faces */
+export interface Facing { x: number; z: number; ox: number; oz: number }
 
 /** One camera, two ways to move: around the town, or on foot. */
 export class Rig {
@@ -20,6 +22,8 @@ export class Rig {
   walker = { x: 0, y: 0, z: 0, yaw: 0, pitch: -0.04 };
   private keys = new Set<string>(); private flight: { t: number; s: number; p0: THREE.Vector3; p1: THREE.Vector3; q0: THREE.Vector3; q1: THREE.Vector3 } | null = null;
   private off: (() => void)[] = []; private down: { x: number; y: number; moved: number } | null = null; private touch = 0;
+  /** Set by the town: whether a building stands at a point, and how high it is. */
+  solid: (x: number, z: number, margin: number) => { top: number } | null = () => null;
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   constructor(private cam: THREE.PerspectiveCamera, private el: HTMLElement, private ground: Ground, private pick: (x: number, y: number) => void) {
     const c = this.controls = new OrbitControls(cam, el);
@@ -57,7 +61,7 @@ export class Rig {
     this.leaveWalk(); const o = new THREE.Vector3(...v.from); if (this.cam.aspect < .9) o.multiplyScalar(1.5);
     useGeo.getState().set({ view: v.id }); this.fly(new THREE.Vector3(v.target[0], this.surface(...v.target), v.target[1]), o, now);
   }
-  visit(x: number, z: number, wide: number) { this.leaveWalk(); useGeo.getState().set({ view: '' }); const d = this.cam.position.clone().sub(this.controls.target).setY(0); if (d.lengthSq() < 1) d.set(0, 0, 1); d.setLength(wide); d.y = wide * .75; this.fly(new THREE.Vector3(x, this.surface(x, z), z), d); }
+  visit(x: number, z: number, wide: number, b?: Facing) { this.leaveWalk(); useGeo.getState().set({ view: '' }); const d = this.cam.position.clone().sub(this.controls.target).setY(0); if (b) d.set(b.ox - b.oz * .45, 0, b.oz + b.ox * .45); if (d.lengthSq() < 1e-4) d.set(0, 0, 1); d.setLength(wide); d.y = wide * .75; this.fly(new THREE.Vector3(x, this.surface(x, z), z), d); }
   north() { if (useGeo.getState().mode === 'walk') { this.walker.yaw = Math.PI; return; } const o = this.cam.position.clone().sub(this.controls.target), r = Math.hypot(o.x, o.z); this.fly(this.controls.target.clone(), new THREE.Vector3(0, o.y, r || .1)); }
   zoom(k: number) { const o = this.cam.position.clone().sub(this.controls.target); this.fly(this.controls.target.clone(), o.setLength(THREE.MathUtils.clamp(o.length() * k, 20, 9000))); }
   /** Steps down to the nearest road and looks along it. */
@@ -68,6 +72,13 @@ export class Rig {
     }
     this.flight = null; this.controls.enabled = false; this.walker = { x, z, y: this.surface(x, z), yaw: yaw ?? this.walker.yaw, pitch: -.03 }; useGeo.getState().set({ mode: 'walk', view: '', picked: null });
   }
+  /** Stands in front of a landmark, far enough back to see it, and looks at it. */
+  explore(l: { x: number; z: number }, b?: Facing) {
+    let ox = 0, oz = 0, x = l.x, z = l.z; const free = (a: number, c: number) => !this.solid(a, c, .6) && !this.ground.water(a, c) && Math.max(Math.abs(a), Math.abs(c)) < 2980;
+    if (b) ({ x, z, ox, oz } = b);
+    let best = { d: 0, a: 0 }; for (const a of b ? [0, .5, -.5, .9, -.9, 1.2, -1.2] : [0, 1, 2, 3, 4, 5]) { const u = b ? ox * Math.cos(a) - oz * Math.sin(a) : Math.cos(a), v = b ? ox * Math.sin(a) + oz * Math.cos(a) : Math.sin(a); let d = 1.5; while (d < 30 && free(x + u * (d + 1), z + v * (d + 1))) d++; if (d > best.d + 8 || !best.d) best = { d, a }; if (d >= 22) break; }
+    const u = b ? ox * Math.cos(best.a) - oz * Math.sin(best.a) : Math.cos(best.a), v = b ? ox * Math.sin(best.a) + oz * Math.cos(best.a) : Math.sin(best.a), k = Math.max(1.6, best.d - .6); this.startWalk({ x: x + u * k, z: z + v * k, yaw: Math.atan2(-u, -v) }); this.walker.pitch = .1;
+  }
   leaveWalk() {
     if (useGeo.getState().mode !== 'walk') return; const w = this.walker; useGeo.getState().set({ mode: 'orbit' }); this.controls.enabled = true;
     const t = new THREE.Vector3(w.x, w.y, w.z), d = new THREE.Vector3(-Math.sin(w.yaw) * 110, 85, -Math.cos(w.yaw) * 110); this.controls.target.copy(t); this.cam.position.copy(t).add(d); this.controls.update();
@@ -75,7 +86,8 @@ export class Rig {
   walkStep(dt: number, fwd: number, side: number, fast: boolean) {
     const w = this.walker, l = Math.hypot(fwd, side); if (l) {
       const v = (fast ? 9 : 3.4) * dt / Math.max(l, 1), s = Math.sin(w.yaw), k = Math.cos(w.yaw), nx = w.x + (s * fwd - k * side) * v, nz = w.z + (k * fwd + s * side) * v;
-      const ok = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < 2990 && (this.ground.floor(x, z, w.y).deck || !this.ground.water(x, z));
+      const free = (x: number, z: number) => (this.solid(x, z, .35)?.top ?? -99) < w.y + .3, stuck = !free(w.x, w.z);
+      const ok = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) < 2990 && (this.ground.floor(x, z, w.y).deck || (!this.ground.water(x, z) && (stuck || free(x, z))));
       const deck = this.ground.floor(w.x, w.z, w.y).deck, keep = (x: number, z: number) => ok(x, z) && (!deck || this.ground.floor(x, z, w.y).y > w.y - 1.1);     // parapets hold you on a bridge
       if (keep(nx, nz)) { w.x = nx; w.z = nz; } else if (keep(nx, w.z)) w.x = nx; else if (keep(w.x, nz)) w.z = nz;
     }
@@ -96,7 +108,7 @@ export class Rig {
       c.target.add(m); this.cam.position.add(m); this.cam.position.y += rise * v; if (st.view) st.set({ view: '' });
     }
     c.target.x = THREE.MathUtils.clamp(c.target.x, -3000, 3000); c.target.z = THREE.MathUtils.clamp(c.target.z, -3000, 3000); c.update();
-    const p = this.cam.position, low = (Math.max(Math.abs(p.x), Math.abs(p.z)) < 3000 ? this.surface(p.x, p.z) : 120) + 2.2; if (p.y < low) p.y = low;
+    const p = this.cam.position, low = (Math.max(Math.abs(p.x), Math.abs(p.z)) < 3000 ? Math.max(this.surface(p.x, p.z), this.solid(p.x, p.z, .5)?.top ?? -99) : 120) + 2.2; if (p.y < low) p.y = low;
     this.lens(THREE.MathUtils.clamp((p.y - low) * .05, .5, 60), 48);
   }
   private lens(near: number, fov: number) { if (Math.abs(this.cam.near / near - 1) > .15 || this.cam.fov !== fov) { this.cam.near = near; this.cam.fov = fov; this.cam.updateProjectionMatrix(); } }

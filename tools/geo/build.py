@@ -526,7 +526,7 @@ report['least_river_clearance_m'] = min(b['clearance'] for b in bridges if b['ov
 G = 4096; k = G / SIZE; ss = lambda c: [((x + HALF) * k, (z + HALF) * k) for x, z in c]
 LAND = {  # how each mapped land use looks from above
     'farmland': (126, 138, 76), 'farmyard': (138, 126, 88), 'orchard': (82, 108, 58), 'plantation': (72, 98, 54), 'forest': (56, 84, 48), 'wood': (56, 84, 48), 'scrub': (92, 106, 62),
-    'grass': (112, 132, 70), 'grassland': (116, 130, 72), 'meadow': (118, 134, 72), 'wetland': (94, 112, 78), 'residential': (97, 116, 67), 'commercial': (142, 134, 104), 'retail': (142, 134, 104),
+    'grass': (112, 132, 70), 'grassland': (116, 130, 72), 'meadow': (118, 134, 72), 'wetland': (94, 112, 78), 'residential': (97, 116, 67), 'commercial': (108, 116, 74), 'retail': (118, 118, 80),
     'industrial': (146, 134, 114), 'quarry': (160, 128, 98), 'recreation_ground': (128, 136, 78), 'park': (100, 128, 66), 'pitch': (138, 132, 84), 'stadium': (134, 136, 86), 'playground': (138, 126, 88),
     'cemetery': (126, 130, 90), 'religious': (146, 136, 104), 'education': (138, 130, 96), 'military': (122, 126, 86), 'garages': (146, 134, 114), 'aquaculture': (92, 116, 98)}
 img = Image.new('RGB', (G, G), (84, 118, 66)); dr = ImageDraw.Draw(img)

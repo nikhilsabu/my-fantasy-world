@@ -6,9 +6,9 @@ Phases 1 and 2 of 12 are built: the explorable city, and its roads and architect
 
 ## The real Muvattupuzha
 
-The project is moving to a real place: Muvattupuzha, the city of three rivers, as it could be in 2050. Milestone 1, the geography, is on its own page, `/geography.html`: real terrain, rivers, roads, junctions and bridges from OpenStreetMap and Copernicus data. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [GEOGRAPHY.md](GEOGRAPHY.md).
+The project is moving to a real place: Muvattupuzha, the city of three rivers, as it could be in 2050. Milestones 1 and 2 are on their own page, `/geography.html`: real terrain, rivers, roads and bridges, then the existing buildings, 33 landmarks and the vegetation. The data comes from OpenStreetMap and Copernicus. What the map does not know is estimated and marked as such. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [GEOGRAPHY.md](GEOGRAPHY.md).
 
-![Triveni Sangamam, where the rivers meet](docs/screenshots/milestone-1/02-three-rivers.jpg)
+![Muvattupuzha from the air](docs/screenshots/milestone-2/01-town.jpg)
 
 ## Run it
 
