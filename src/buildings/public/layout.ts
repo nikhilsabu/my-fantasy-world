@@ -18,7 +18,9 @@ export function civic(l: Local, w: number, d: number, floors: number, wall: numb
   if (lod === 2) return;
   for (let f = 1; f <= floors; f++) b.box(0, 0.5 + f * fh - 0.25, d / 2 + 1.3, w, 0.22, 2.6, 0xf2ecdc, S.paint, { faces: 'frltu' });
   const n = Math.round(w / 4.2);
-  for (let i = 0; i <= n; i++) b.box(-w / 2 + 0.25 + (i * (w - 0.5)) / n, 0, d / 2 + 2.4, 0.42, H - 0.2, 0.42, 0xf2ecdc, S.paint, { faces: 'fbrl' });
+  // The middle bay stays open for the entrance and its ramp.
+  for (let i = 0; i <= n; i++) { const x = -w / 2 + 0.25 + (i * (w - 0.5)) / n, open = id && Math.abs(x) < 2.8; b.box(x, open ? 4.4 : 0, d / 2 + 2.4, 0.42, H - 0.2 - (open ? 4.4 : 0), 0.42, 0xf2ecdc, S.paint, { faces: 'fbrl' }); }
+  if (id) entrance(l, 0, d / 2, 0.5, 3.6, false);
   for (let f = 1; f < floors; f++) b.box(0, 0.5 + f * fh, d / 2 + 2.45, w, 0.95, 0.08, 0x7a3a2a, S.stripe, { faces: 'fb' });
   b.wall(-3.4, 0, d / 2 + 6, 0.7, 4.2, 0.7, wall).wall(3.4, 0, d / 2 + 6, 0.7, 4.2, 0.7, wall).box(0, 4.2, d / 2 + 4.4, 8.6, 0.7, 4.4, 0xf2ecdc, S.paint, { faces: 'fbrltu' });
   if (id) sign(b, id, 0, 4.95, d / 2 + 6.4, Math.min(12, w * 0.5), Math.min(2.2, w * 0.1));
@@ -65,7 +67,7 @@ export function flag(l: Local, x: number, z: number, h = 11): void {
 /** Lamps, benches or planting at given spots. */
 export const place = (l: Local, id: Parameters<typeof put>[1], spots: readonly (readonly [number, number, number?])[], color?: number): void => { if (l.lod < 2) for (const [x, z, a] of spots) l.at(x, z, 0, 0, () => put(l.b, id, 0, 0, 0, a ?? 0, color)); };
 /** Glazed double doors with a step-free ramp. Interiors will open behind these in a later phase. */
-export function entrance(l: Local, x: number, z: number, y: number, w = 3.6, glass = true): void {
+export function entrance(l: Pick<Local, 'b' | 'lod'>, x: number, z: number, y: number, w = 3.6, glass = true): void {
   const { b } = l; if (l.lod === 2) return;
   b.box(x, y, z + 0.06, w + 0.4, 2.9, 0.14, 0x3a4348, S.car, { faces: 'frlt' }).box(x, y + 0.05, z + 0.14, w, 2.7, 0.04, glass ? 0x2b4650 : 0x5d3a24, glass ? S.glass : S.wood, { faces: 'f' }); for (const s of [-0.5, 0, 0.5]) b.box(x + s * w, y, z + 0.18, 0.07, 2.75, 0.05, 0xd5dadb, S.car, { faces: 'frl' });
   const run = Math.max(1.2, y * 7); b.quad([x - w / 2 - 0.6, 0.02, z + 2.2 + run], [x + w / 2 + 0.6, 0.02, z + 2.2 + run], [x + w / 2 + 0.6, y, z + 2.2], [x - w / 2 - 0.6, y, z + 2.2], 0xb0aaa0, S.concrete).box(x, 0, z + 1.1, w + 1.2, y, 2.2, 0xb0aaa0, S.floor);

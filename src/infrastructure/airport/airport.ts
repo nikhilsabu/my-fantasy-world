@@ -1,4 +1,5 @@
 import { CONCRETE, S, sign } from '../../buildings/kit';
+import { entrance } from '../../buildings/public/layout';
 import type { SiteCtx } from '../../buildings/public/sites';
 import type { MeshBuilder } from '../../world/generation/MeshBuilder';
 
@@ -27,6 +28,7 @@ export function airport({ b, lod, ground, plants, rng, glow }: SiteCtx): void {
   for (let i = 0; i < 5; i++) { const x = -T.w / 2 + 30 + i * 60; b.hip(x, 12, 0, 60, T.d + 14, i === 2 ? 12 : 8, 2.5, 0xa4492c, S.tile, 0.25); if (lod < 2) for (const q of [-28, 28]) b.wall(x + q, 0, T.d / 2 + 6, 1.1, 11.6, 1.1, 0xf0e8d6); }
   if (lod < 2) {
     b.wall(0, -0.8, T.d / 2 + 11, T.w, 1.1, 16, 0xb7a894, S.paving); sign(b, 'airport', 0, 9.2, T.d / 2 + 9.8, 46, 5);
+    for (const x of [-90, -30, 30, 90]) { entrance({ b, lod }, x, T.d / 2, 0.32, 7); b.quad([x - 4, 0.02, T.d / 2 + 21.6], [x + 4, 0.02, T.d / 2 + 21.6], [x + 4, 0.3, T.d / 2 + 19], [x - 4, 0.3, T.d / 2 + 19], 0xb0aaa0, S.concrete); }
     for (let i = 0; i < 7; i++) { const x = -126 + i * 42; b.box(x, 4.4, -T.d / 2 - 14, 3.4, 3.2, 28, 0xd7dad8, S.stripe, { faces: 'fbrltu' }).cyl(x, 0, -T.d / 2 - 24, 1.1, 1.1, 4.4, 0x9aa0a4, S.paint, 8).solid(x, 4.4, -T.d / 2 - 14, 3.4, 3.2, 28); }
   }
   b.pop();

@@ -66,6 +66,9 @@ try {
     await arrive(-72, -8, [-60, -8]);
     const s = await page.evaluate(() => window.T.walk([[-46, -8], [-42, -28], [-24, -28], [-21, 5], [-9, 5], [4, 5], [18, 5], [30, 5], [37, 8], [37, 116], [34, 116], [34, 99], [34, 97.8], [54, 97.8]]));
     check('walk from the road, through Nila Central, onto platform 1 and up the footbridge', s.reached === s.of, JSON.stringify(s));
+    await arrive(-9, 24, [2.5, 30]);
+    const up = await page.evaluate(() => window.T.walk([[-4, 30], [2.5, 30], [2.5, 16], [4, 5], [18, 5]]));
+    check('step-free ramp leads into the station hall', up.reached === up.of && up.heights[2] - up.heights[1] > 0.8, JSON.stringify(up));
     const road = await page.evaluate(() => {
       const { edges } = window.__nila.session.plan.roads, line = edges.filter((e) => e.name === 'Nila Avenue').flatMap((e) => e.pts.map((p, i) => { const q = e.pts[i + 1] ?? p, o = e.pts[i - 1] ?? p, dx = q.x - o.x, dz = q.z - o.z, l = Math.hypot(dx, dz) || 1; return [p.x - dz / l * 4.5, p.z + dx / l * 4.5]; })).filter((p) => p[1] > 700 && p[1] < 1020).sort((a, b) => a[1] - b[1]);
       return line.filter((p, i) => i % 3 === 0);

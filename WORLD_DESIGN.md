@@ -14,28 +14,47 @@ The Nila enters from the east, 70 to 85 m wide at first, and bends through the c
 
 | District | Character | Plots |
 | --- | --- | --- |
-| Central Railway District | Nila Central with five platform faces, dense market streets | 309 |
-| Central Bus Terminal | Concourse, sawtooth bays, yard and shops | 52 |
-| Commercial City Centre | Shop-houses, glass offices, hotels and banks | 684 |
-| International Airport | Runway, taxiway, apron, terminal and control tower | none |
-| Metro Corridor | Offices and flats under the viaduct on Nila Avenue | 62 |
-| Industrial District | Metal sheds and truck roads | 371 |
-| Luxury Residential Area (Nila Hills) | Villas on curved, planted streets | 468 |
-| IT and Technology Park | Glass office blocks on large lawns | 123 |
-| Residential Township | Apartment blocks and family houses | 1,105 |
-| Educational District | Nila University and a government school | 145 |
-| Hospital and Medical District | Nila Medical College Hospital and pharmacies | 160 |
-| Sports and Recreation District | Nila Stadium among trees | 149 |
-| Government and Public Services | Secretariat, police, fire station and Central Park | 77 |
-| Shopping and Entertainment | Nila Mall, Sree Nila Talkies and market streets | 345 |
-| Riverfront District | Tiled houses and flats along Theeram Road | 639 |
-| Harbour and Water Transport | Cranes, containers and warehouses | 139 |
-| Traditional Kerala Village | Tiled homes in coconut groves, temple and church | 714 |
-| Agricultural and Natural Landscape | Paddy, plantations and scattered farmhouses | 176 |
+| Central Railway District | Nila Central with five platform faces, dense market streets | 269 |
+| Central Bus Terminal | Concourse, sawtooth bays, yard and shops | 53 |
+| Commercial City Centre | Shop-houses, glass offices, hotels and banks | 562 |
+| International Airport | Runway, taxiway, apron, terminal and control tower | 2 |
+| Metro Corridor | Offices and flats under the viaduct on Nila Avenue | 77 |
+| Industrial District | Metal sheds and truck roads | 659 |
+| Luxury Residential Area (Nila Hills) | Villas on curved, planted streets | 425 |
+| IT and Technology Park | Glass office blocks on large lawns | 136 |
+| Residential Township | Apartment blocks and family houses | 1,132 |
+| Educational District | Nila University and a government school | 136 |
+| Hospital and Medical District | Nila Medical College Hospital and pharmacies | 154 |
+| Sports and Recreation District | Nila Stadium among trees | 164 |
+| Government and Public Services | Secretariat, police, fire station and Central Park | 99 |
+| Shopping and Entertainment | Nila Mall, Sree Nila Talkies and market streets | 240 |
+| Riverfront District | Tiled houses and flats along Theeram Road | 616 |
+| Harbour and Water Transport | Cranes, containers and warehouses | 343 |
+| Traditional Kerala Village | Tiled homes in coconut groves, temple and church | 845 |
+| Agricultural and Natural Landscape | Paddy, plantations and scattered farmhouses | 166 |
+
+## Buildings
+
+A plot is a site with an entrance, a boundary, planting and parking, not only a block. Each building is assembled from storeys, roofs, balconies, sunshades, stairs, water tanks and signboards, with its own seed for proportions, colours and wear.
+
+- **Homes**, 13 kinds: tiled traditional house, middle-class terrace house, modern villa, luxury villa, courtyard house, roadside house, riverside house, village house, plantation bungalow, compact urban house, flats, gated apartments and residential tower. Neighbours are kept different: a test allows fewer than 2 in 100 to share a kind.
+- **Shops**, 22 trades, from tea stalls and bakeries to jewellers and banks. Each trade has its own front, goods, boards and street clutter, with invented names in Malayalam and English.
+- **Larger commerce**: showrooms, offices, headquarters, shopping complexes, hotels, multi-storey parking, petrol stations, workshops and fish markets.
+- **Landmarks**: every one has a gate or forecourt, a road connection, its own sign, and a step-free entrance that is reserved for the interiors of Phase 9.
+
+The skyline steps up from tiled lanes to mid-rise streets, with towers grouped at the centre, on Nila Hills and in the IT park, so that you can tell where you are from a distance.
+
+## Central Park and the riverfront
+
+Central Park has a lake with a fountain, walking and cycling loops, winding paths, three pavilions, a playground, an outdoor gym, benches and ringed flower beds. The promenade runs for 420 m along the north bank of the Nila: a stone walk, a separate cycle track, three timber viewing decks, a boat jetty and kiosks. A red arched footbridge crosses to the south bank, high enough for boats to pass.
+
+## Trees and planting
+
+Coconut and areca palm, mango, jackfruit, banyan, rubber, bamboo, banana, shrubs, flowering bushes, paddy and grass are placed by district. Planting masks keep them off roads, rails and buildings.
 
 ## The detailed district
 
-The 500 m by 500 m area around the railway station and the bus stand has the most detail. You can walk from Railway Station Road through the main gate, up the porch steps, across the ticket hall, onto platform 1, and over the tracks by either footbridge. The bus stand has an open concourse you can walk through, with benches, stalls and buses in their bays.
+The area of about 580 m by 500 m around Terminal Road, the railway station and the bus stand has the most detail, and sets the standard for the rest. You can walk from Railway Station Road through the main gate, up the porch steps, across the ticket hall, onto platform 1, and over the tracks by either footbridge. The bus stand has an open concourse you can walk through, with benches, stalls and buses in their bays.
 
 ## Light and weather
 

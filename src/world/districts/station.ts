@@ -84,6 +84,10 @@ export function railwayStation({ b, rng, lod, ground, plants, glow }: SiteCtx): 
     b.drum(0, 8.6, 5.02, 1.05, 0.12, 0x2a2018, 24, 'z').drum(0, 8.6, 5.1, 0.92, 0.06, 0xfaf6ea, 24, 'z').box(0, 8.55, 5.16, 0.08, 0.7, 0.03, 0x15110d, S.paint, { faces: 'f' }).box(0.24, 8.56, 5.16, 0.5, 0.08, 0.03, 0x15110d, S.paint, { faces: 'f' });
     sign(b, 'central', 0, 5.05, 5.2, 11, 2);
     b.stairs(0, -fl + 0.24, 6.95, 12, fl - 0.24, 2, 0xb0a288, -1);
+    // Step-free way in: a railed ramp up the side of the porch.
+    const rh = fl - 0.24, rl = rh * 11, x1 = 12 + rl; b.quad([12, 0, 3.6], [x1, -rh, 3.6], [x1, -rh, 1.4], [12, 0, 1.4], 0xb0a288, S.concrete);
+    for (const z of [1.4, 3.6]) { const o: [number, number, number][] = [[12, 0, z], [12, -rh, z], [x1, -rh, z]]; b.tri(o[0]!, o[1]!, o[2]!, 0x8f4a38).tri(o[0]!, o[2]!, o[1]!, 0x8f4a38); b.beam([12, 0.95, z], [x1, 0.95 - rh, z], 0.07, 0xd5dadb, S.car).beam([12, 0.55, z], [x1, 0.55 - rh, z], 0.05, 0xd5dadb, S.car); for (let i = 0; i <= 5; i++) b.box(12 + (rl * i) / 5, (-rh * i) / 5, z, 0.07, 0.98, 0.07, 0xd5dadb, S.car, { faces: 'fbrl' }); b.solid(12 + rl / 2, -rh, z, rl, rh * 0.5 + 0.95, 0.08); }
+    if (lod === 0) { const n = Math.ceil(rh / 0.12); for (let i = 0; i < n; i++) b.solid(12 + ((i + 0.5) * rl) / n, -rh, 2.5, rl / n, rh * (1 - (i + 0.5) / n), 2.2); }
     b.pop();
     for (const x of [-46, -30, 30, 46]) { b.stairs(x, -fl + 0.24, D / 2 + 1.7, 5, fl - 0.24, 1.6, 0xb0a288, -1); }
     sign(b, 'ticket', -30, 3.75, D / 2 + 0.12, 4.2, 0.95); sign(b, 'waiting', 30, 3.75, D / 2 + 0.12, 4.2, 0.95); sign(b, 'toilet', 46, 3.75, D / 2 + 0.12, 3.8, 0.85); sign(b, 'medical', -46, 3.75, D / 2 + 0.12, 3.8, 0.85);

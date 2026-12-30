@@ -1,14 +1,15 @@
 # Road network
 
-158 km of road, in 905 junctions and 1,220 segments, all in one connected network. Traffic keeps left.
+165 km of road, in 818 junctions and 1,258 segments, all in one connected network. Traffic keeps left.
 
 | Class | Lanes | Lane width | Median | Footpath | Length |
 | --- | --- | --- | --- | --- | --- |
 | National highway | 3 + 3 | 3.6 m | 4 m | 1.5 m | 4.2 km |
 | Main road | 2 + 2 | 3.5 m | 2.6 m | 2.8 m | 17.0 km |
-| City road | 1 + 1 | 3.5 m | none | 2 m | 40.2 km |
-| Residential street | 1 + 1 | 2.9 m | none | none | 62.8 km |
-| Village road | 1 + 1 | 2.3 m | none | none | 33.9 km |
+| Highway service road | 1 | 3 m | none | 1.4 m | 8.0 km |
+| City road | 1 + 1 | 3.5 m | none | 2 m | 39.8 km |
+| Residential street | 1 + 1 | 2.9 m | none | none, soil verge and open drain | 61.3 km |
+| Village road | 1 + 1 | 2.3 m | none | none, soil verge | 34.5 km |
 
 ## Main routes
 
@@ -25,10 +26,16 @@ Smaller streets take invented house and tree names.
 - Roads cross the river only on bridges, with the deck at least 7.5 m above the water.
 - Roads cross the railway on overbridges, except at one marked level crossing.
 - Ramps never exceed 11% grade, and roads meet at the same height at every junction.
+- NH 966N has no junctions at grade. Eighteen slip roads join it to the service roads on each side, and it passes over Mahakavi Road and Thenpuzha Road with more than 7 m of clearance.
+- Corners are rounded to suit the class of road, and zebra crossings, stop lines and lane arrows follow from the junction.
 - Two roundabouts, on Mahakavi Road at Nila Avenue and at Harbour Road.
 - Direction signs only name places that lie ahead.
 
-`tests/plan.test.ts` checks the first three.
+`tests/plan.test.ts` checks the connections, clearances, gradients, and that every lane leads somewhere.
+
+## Traffic lanes
+
+`src/infrastructure/roads/laneGraph.ts` turns the network into 2,790 directed lanes and 6,419 connectors (straight, left, right, U-turn, merge and diverge). Each lane knows its road, speed and what follows it. Nothing drives on it yet: Phase 8 traffic will.
 
 ## Other corridors
 
@@ -37,4 +44,4 @@ Smaller streets take invented house and tree names.
 
 ## Not built yet
 
-Highway slip roads and interchanges, working traffic signals, footpaths on residential streets, cycle lanes and canals.
+Ramped multi-level interchanges, on-road cycle lanes, vehicles that obey the signals, and canals. The promenade has a separate cycle track.

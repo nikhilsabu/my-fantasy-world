@@ -93,9 +93,9 @@ const CITY: Patch = {
       float sl=max(.25,length(wn.xz)); float row=vWp.y/sl*(ty==3?3.1:5.),col=along*(ty==3?4.2:9.); float w=fwidth(row)+fwidth(col); float k=clamp(1.3-w*1.2,0.,1.);
       float a=fract(row),bb=fract(col+.5*floor(row)); float tile=(.55+.45*smoothstep(0.,.35,a))*(.72+.28*sin(bb*3.1416)); float v=h21(vec2(floor(row),floor(col+.5*floor(row))));
       detail(c,10,vec2(along,vWp.y/sl),T,B,.3,.4,fine); vec3 up=normalize(vec3(wn.x*-wn.y,1.-wn.y*wn.y,wn.z*-wn.y)+1e-4); cNor+=(T*cos(bb*3.1416)*.55-up*(1.-smoothstep(0.,.3,a))*.5)*k*near*(ty==3?1.:.4);
-      c*=mix(.8,tile*(.78+.44*v),k); c=mix(c,c*vec3(.5,.42,.4),step(.9,v)*k*.8); c*=.72+.56*nz.r; c=mix(c,vec3(.07,.075,.035),smoothstep(.54,.8,nz.a)*.55); cRough=.86;
+      c*=mix(.8,tile*(.78+.44*v),k); c=mix(c,c*vec3(.5,.42,.4),step(.9,v)*k*.8); c*=.72+.56*nz.r; c=mix(c,vec3(.07,.075,.035),smoothstep(.44,.9,nz.a*.55+nf.g*.3+nf.b*.15)*.42); cRough=.86;
     } else if(ty==4){
-      float s=along*3.6; if(abs(wn.y)>.75)s=vWp.x*3.6; float w=fwidth(s),k=clamp(1.2-w*1.5,0.,1.); c*=mix(1.,.74+.26*sin(s*6.2832)*.5+.13,k); cNor+=T*cos(s*6.2832)*.5*k*near; detail(c,9,pl,T,B,.2,.4,fine); c=mix(c,vec3(.17,.07,.035),smoothstep(.62,.95,nz.a)*.28); cRough=max(.42,cRough*.8); cMetal=.25;
+      float s=along*3.6; if(abs(wn.y)>.75)s=vWp.x*3.6; float w=fwidth(s),k=clamp(1.2-w*1.5,0.,1.); c*=mix(1.,.74+.26*sin(s*6.2832)*.5+.13,k); cNor+=T*cos(s*6.2832)*.5*k*near; detail(c,9,pl,T,B,.2,.4,fine); c=mix(c,vec3(.17,.07,.035),smoothstep(.48,.95,nz.a*.55+nf.g*.45)*.24); cRough=max(.42,cRough*.8); cMetal=.25;
     } else if(ty==5){ float fres=pow(1.-clamp(-dot(V,wn),0.,1.),3.); vec3 R=reflect(V,wn); cRough=.06; c=c*(.7+.3*nz.r)+mix(vec3(.02),vec3(.34,.4,.45),smoothstep(-.1,.4,R.y))*(.16+.7*fres)*(1.-.92*uNight); }
     else if(ty==6){ cEmis+=c*(uNight*4.+.02); }
     else if(ty==7||ty==30){
@@ -132,7 +132,7 @@ const CITY: Patch = {
     else if(ty==25){ float s=(flatS?length(vMuv):vMuv.x)*.5; float w=fwidth(s)+.01; vec3 kc=mix(vec3(.045),vec3(.6,.59,.54),band(fract(s),.0,.5,w)); c=mix(kc,vec3(.3),smoothstep(.5,1.,w)); detail(c,1,pl,T,B,.6,.6,near); c=mix(c,vec3(.26,.23,.19),smoothstep(.5,.7,nf.r)*.55); }
     else if(ty==26){ float s=(along+vWp.y)*1.5; float w=fwidth(s)+.01; c=mix(vec3(.62,.43,.04),vec3(.03),band(fract(s),.0,.5,w)); detail(c,1,pl,T,B,.4,.4,near); }
     else if(ty==27){ float ph=mod(uTime+seed-22.*floor(vSurf.z/3.),44.); float asp=ph<18.?2.:ph<21.?1.:0.; float on=step(abs(mod(vSurf.z,3.)-asp),.5); c*=.1+.5*on; cEmis+=lin(vTint.rgb)*on*(1.4+1.6*uNight); }
-    else if(ty==28){ detail(c,4,pl,T,B,.9,1.,near); c*=.76+.44*nz.r; c=mix(c,vec3(.045,.06,.022),smoothstep(.5,.76,nz.a)*.6); cRough=.94; }
+    else if(ty==28){ detail(c,4,pl,T,B,.9,1.,near); c*=.76+.44*nz.r; c=mix(c,vec3(.045,.06,.022),smoothstep(.44,.9,nz.a*.55+nf.g*.45)*.45); cRough=.94; }
     else if(ty==29){ detail(c,7,pl,T,B,.9,.9,near); c*=.7+.55*nz.r; c=mix(c,vec3(.2,.17,.07),smoothstep(.55,.8,nz.a)*.4); cRough=.96; }
     // Where things meet the ground: contact shade, monsoon splash and moss in damp corners.
     if(hg<24.&&!flatS&&ty!=6&&ty!=9&&ty!=16&&ty!=27&&ty!=15){ float n=texture2D(uNoise,vec2(along*.4,seed)).g; c*=mix(.62,1.,smoothstep(-.05,.42,hg)); if(wall||ty==8&&vMuv.y<.02||ty==18||ty==19||ty==21){ c=mix(c,vec3(.17,.085,.045),(1.-smoothstep(.05,.35+.5*n,hg))*.42); c=mix(c,vec3(.05,.065,.025),(1.-smoothstep(.0,.9,hg))*smoothstep(.5,.7,nz.a)*.5); } }
