@@ -1,6 +1,6 @@
 # Asset manifest
 
-The player character is the only asset that starts from an outside library. Everything else is made in this project.
+The player character and the Muvattupuzha map data start from outside sources. Everything else is made in this project.
 
 ## Made for this project
 
@@ -27,6 +27,15 @@ An original young Kerala man, built by the scripts in `tools/character` with Ble
 | All 17 movements | Made for this project from calculations, no motion capture (`tools/character/animate.py`) | Project |
 
 To rebuild it: `python tools/character/make.py OUT`, then `node tools/character/pack.mjs OUT/raw.glb src/assets/character.glb`. The sources and versions are named at the top of each script.
+
+## Muvattupuzha map data (`public/geo/muvattupuzha`, `tools/geo/source`)
+
+| Data | Source | Licence |
+| --- | --- | --- |
+| Roads, rivers, bridges, land use, names | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived files are offered under the same licence |
+| Heights | Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Free use with attribution |
+
+The page shows both credits. Keep them visible. Full notices: `public/geo/muvattupuzha/SOURCES.txt`.
 
 ## Fonts
 
