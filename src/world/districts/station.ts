@@ -27,13 +27,13 @@ export function railwayStation({ b, rng, lod, ground, plants, glow }: SiteCtx): 
     // Drop-off island with a flag mast, lawn and palms.
     b.wall(-34, 0, 5, 12, 0.3, 60, 0xd9d5c9, S.paint, { top: 0x6f8a45, topType: S.leaf });
     b.cyl(-34, 0.3, 5, 1.5, 1.1, 0.9, 0xd9d0ba, S.paint, 12).cyl(-34, 1.2, 5, 0.09, 0.05, 17, 0xe6e6e2, S.paint, 8);
-    b.quad([-33.9, 15.6, 5], [-30.9, 15.7, 5], [-30.9, 17.7, 5], [-33.9, 17.8, 5], 0xf08a2a).quad([-30.9, 15.7, 4.98], [-33.9, 15.6, 4.98], [-33.9, 17.8, 4.98], [-30.9, 17.7, 4.98], 0x2f8a3f);
+    b.quad([-33.9, 15.6, 5], [-30.9, 15.7, 5], [-30.9, 17.7, 5], [-33.9, 17.8, 5], 0xe0a52c).quad([-30.9, 15.7, 4.98], [-33.9, 15.6, 4.98], [-33.9, 17.8, 4.98], [-30.9, 17.7, 4.98], 0xe0a52c);
     for (const z of [-18, -8, 18, 28]) plants.palm.push(-34, g + 0.3, z, rng.range(0, 6), rng.range(0.85, 1.05), 0.5);
     for (let z = -20; z <= 32; z += 3.4) plants.bush.push(-34 + rng.range(-4, 4), g + 0.3, z, rng.range(0, 6), rng.range(0.5, 0.8), rng.next());
     // Edge wall and entrance piers along Railway Station Road.
-    for (const [z0, z1] of [[-80, -34], [-18, 26], [44, 104]] as const) b.wall(-61.5, 0, (z0 + z1) / 2, 0.35, 0.85, z1 - z0, RED).box(-61.5, 0.85, (z0 + z1) / 2, 0.5, 0.12, z1 - z0, CREAM);
+    for (const [z0, z1] of [[-80, -34], [-18, -15.9], [-0.1, 26], [44, 104]] as const) b.wall(-61.5, 0, (z0 + z1) / 2, 0.35, 0.85, z1 - z0, RED).box(-61.5, 0.85, (z0 + z1) / 2, 0.5, 0.12, z1 - z0, CREAM);
     b.push(-60.5, 0, -8, -Math.PI / 2);
-    b.wall(-7.4, 0, 0, 1, 6.6, 1, CREAM).wall(7.4, 0, 0, 1, 6.6, 1, CREAM).box(0, 5, 0, 13.8, 1.7, 0.5, CREAM); b.hip(0, 6.8, 0, 16.4, 1.6, 1.3, 0.5, 0xa4492c, S.tile, 0.8); sign(b, 'central', 0, 5.05, 0.34, 6.4, 1.6, false); b.pop();
+    b.wall(-7.4, 0, 0, 1, 6.6, 1, CREAM).wall(7.4, 0, 0, 1, 6.6, 1, CREAM).box(0, 4.5, 0, 13.8, 2.2, 0.5, CREAM); b.hip(0, 6.8, 0, 16.4, 1.2, 1.3, 0.3, 0xa4492c, S.tile, 0.8); sign(b, 'central', 0, 4.62, 0.34, 6.4, 1.6, false); b.pop();
   }
   // Auto-rickshaw and taxi ranks.
   if (lod === 0) {

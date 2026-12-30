@@ -83,7 +83,7 @@ export const RAIL_MAIN: P2[] = [
 ];
 export const RAIL_STATIONS = [
   { id: 'central', en: 'NILA CENTRAL', ml: 'നിള സെൻട്രൽ', hi: 'निला सेंट्रल', x: 64, z: 0 },
-  { id: 'north', en: 'VADAKKARA PURAM', ml: 'വടക്കരപ്പുറം', hi: 'वडक्करप्पुरम', x: 1080, z: -1800 },
+  { id: 'north', en: 'VADAKKARAPPURAM', ml: 'വടക്കരപ്പുറം', hi: 'वडक्करप्पुरम', x: 1080, z: -1800 },
   { id: 'south', en: 'THENPUZHA', ml: 'തെൻപുഴ', hi: 'तेनपुषा', x: 80, z: 1250 },
 ];
 
