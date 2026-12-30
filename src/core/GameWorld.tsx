@@ -1,0 +1,92 @@
+import { PerformanceMonitor } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { PlayerRig, player, teleport } from '../cameras/PlayerRig';
+import { Walker } from '../characters/Walker';
+import { QUALITY } from '../config/world';
+import { makeAir, updateAir, WEATHER } from '../lighting/atmosphere';
+import { createLibrary, type Library, shared } from '../materials/library';
+import { useGame } from '../stores/game';
+import { Rain } from '../weather/rain';
+import { ChunkManager } from '../world/chunks/ChunkManager';
+import { buildHorizon } from '../world/environment/horizon';
+import { Sky } from '../world/environment/sky';
+import { Water } from '../world/environment/water';
+import { districtAt } from '../world/generation/plan';
+import { attachInput } from './input';
+import { nearestRoad, type Session } from './session';
+
+interface Runtime { lib: Library; chunks: ChunkManager; rig: PlayerRig; walker: Walker; sky: Sky; water: Water; rain: Rain; horizon: ReturnType<typeof buildHorizon>; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; envScene: THREE.Scene; envSky: Sky; pmrem: THREE.PMREMGenerator; env: THREE.WebGLRenderTarget | null; envKey: string }
+
+/** Owns everything drawn. Remounted when the graphics preset changes. */
+export function GameWorld({ session }: { session: Session }) {
+  const { gl, scene, camera } = useThree(), quality = useGame((s) => s.quality), rt = useRef<Runtime | null>(null), air = useRef(makeAir()), t = useRef({ time: 0, stat: 0, frames: 0, loc: 0, air: 0 });
+
+  useEffect(() => attachInput(gl.domElement), [gl]);
+
+  useEffect(() => {
+    let dead = false, cleanup = () => {};
+    const q = QUALITY[quality];
+    void createLibrary(!q.envLighting).then((lib) => {
+      if (dead) return lib.dispose();
+      const { plan, worker, physics } = session;
+      gl.shadowMap.enabled = q.shadows > 0; gl.shadowMap.type = THREE.PCFShadowMap;
+      const chunks = new ChunkManager(worker, lib, physics, q), walker = new Walker(lib.city), sky = new Sky(lib.noise), water = new Water(plan, lib.waterNormal, q.fancyWater), rain = new Rain(quality === 'low' ? 2200 : 5200), horizon = buildHorizon(plan);
+      const sun = new THREE.DirectionalLight(0xffffff, 3), hemi = new THREE.HemisphereLight(0xffffff, 0x887766, 1);
+      if (q.shadows) { const c = sun.shadow.camera, r = q.shadowRange; sun.castShadow = true; sun.shadow.mapSize.set(q.shadows, q.shadows); c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 700; sun.shadow.normalBias = 0.12; sun.shadow.bias = -0.0004; }
+      scene.fog = new THREE.FogExp2(0xffffff, 0.001);
+      const envScene = new THREE.Scene(), envSky = new Sky(lib.noise); envScene.add(envSky.mesh);
+      scene.add(chunks.root, walker.root, sky.mesh, water.mesh, rain.mesh, horizon.group, sun, sun.target, hemi);
+      const onMsg = (e: MessageEvent) => { if (e.data.type === 'unit' || e.data.type === 'error') chunks.onMessage(e.data); };
+      worker.addEventListener('message', onMsg);
+      const rig = new PlayerRig(session, chunks, walker), r: Runtime = { lib, chunks, rig, walker, sky, water, rain, horizon, sun, hemi, envScene, envSky, pmrem: new THREE.PMREMGenerator(gl), env: null, envKey: '' };
+      rt.current = r; (camera as THREE.PerspectiveCamera).near = 0.22; (camera as THREE.PerspectiveCamera).far = 11000; camera.updateProjectionMatrix();
+      if (!player.spawned) { const s = session.teleports[0]!; teleport(s.x, s.z, s.look); }
+      Object.assign(window, { __nila: { game: useGame, player, teleport, rig, chunks, session, gl, scene, camera, air: air.current } });
+      cleanup = () => {
+        worker.removeEventListener('message', onMsg); rt.current = null;
+        scene.remove(chunks.root, walker.root, sky.mesh, water.mesh, rain.mesh, horizon.group, sun, sun.target, hemi); scene.environment = null; scene.fog = null;
+        chunks.dispose(); walker.dispose(); sky.dispose(); envSky.dispose(); water.dispose(); rain.dispose(); horizon.dispose(); sun.dispose(); r.env?.dispose(); r.pmrem.dispose(); lib.dispose();
+      };
+    }).catch((e: Error) => useGame.getState().set({ phase: 'error', error: e.message }));
+    return () => { dead = true; cleanup(); };
+  }, [quality, session, gl, scene, camera]);
+
+  useFrame((_, delta) => {
+    const r = rt.current, c = t.current;
+    if (!r) return;
+    const dt = Math.min(0.06, delta), g = useGame.getState(), q = QUALITY[g.quality], cam = camera as THREE.PerspectiveCamera, halted = g.paused || g.mapOpen;
+    if (!halted) c.time += dt;
+    if (g.phase === 'playing' && !halted && g.runClock) { c.air += dt; if (c.air > 0.5) { g.set({ hour: (g.hour + c.air / 60) % 24 }); c.air = 0; } }
+    session.physics.step(dt);
+    r.rig.update(cam, dt);
+    r.chunks.update(cam.position, g.view === 'first' || g.view === 'third' ? v.set(player.x, player.y, player.z) : cam.position, dt);
+
+    // Atmosphere.
+    const a = air.current; updateAir(a, g.hour, WEATHER[g.weather], c.time < 0.5 ? 10 : dt);
+    const fog = (1.75 / q.drawDistance) * a.w.fog * (cam.position.y > 80 ? Math.max(0.45, 1 - (cam.position.y - 80) / 900) : 1);
+    shared.uTime.value = c.time; shared.uNight.value = a.night; shared.uWet.value = a.w.wet; shared.uWind.value = a.w.wind;
+    r.sky.mesh.position.copy(cam.position); r.sky.update(a, c.time); r.water.mesh.position.set(cam.position.x, 0, cam.position.z); r.water.update(a, c.time, fog); r.rain.update(c.time, a.w.rain, cam.position, 0.35 + 0.65 * (1 - a.night));
+    const f = scene.fog as THREE.FogExp2; f.color.copy(a.horizon); f.density = fog;
+    const hu = r.horizon.hills.uniforms; (hu.hor!.value as THREE.Color).copy(a.horizon); (hu.zen!.value as THREE.Color).copy(a.zenith); hu.vis!.value = Math.max(0, 1.25 - a.w.fog * 0.45); hu.day!.value = 1 - a.night * 0.9;
+    r.chunks.setGlow(a.night > 0.15); r.lib.glow.color.setScalar(a.night * (1 - a.w.rain * 0.3));
+    r.sun.color.copy(a.sun); r.sun.intensity = a.sunI; r.hemi.color.copy(a.amb); r.hemi.groundColor.copy(a.gnd); r.hemi.intensity = a.ambI * (q.envLighting ? 1.25 : 2.1);
+    gl.toneMappingExposure = a.exposure;
+    // Shadow frustum follows the viewer in whole texels, so edges do not crawl.
+    const low = cam.position.y - player.y > 60 ? cam.position : v.set(player.x, player.y, player.z), focus = g.view === 'fly' || g.view === 'drone' ? cam.position : low, tx = q.shadows ? (q.shadowRange * 2) / q.shadows : 1;
+    cam.getWorldDirection(w); w.y = 0; w.normalize().multiplyScalar(q.shadowRange * 0.55);
+    r.sun.target.position.set(Math.round((focus.x + w.x) / tx / 8) * tx * 8, 8, Math.round((focus.z + w.z) / tx / 8) * tx * 8); r.sun.position.copy(r.sun.target.position).addScaledVector(a.dir, 340); r.sun.target.updateMatrixWorld();
+    // Image-based light, refreshed when the sky has changed enough to notice.
+    if (q.envLighting) { const key = `${Math.round(g.hour * 5)}:${Math.round(a.w.cloud * 12)}:${Math.round(a.w.grey * 12)}`; if (key !== r.envKey) { r.envKey = key; r.envSky.update({ ...a, w: { ...a.w, sun: 0 } }, 0); const old = r.env; r.env = r.pmrem.fromScene(r.envScene, 0.02, 0.1, 100); scene.environment = r.env.texture; old?.dispose(); } scene.environmentIntensity = 0.42; }
+
+    // Loading, location and statistics.
+    if (g.phase === 'loading') { const total = Math.max(1, r.chunks.queue + r.chunks.loaded), p = r.chunks.loaded / total; g.set({ loadLabel: 'Building the streets around you', loadProgress: 0.7 + 0.3 * p }); if (r.chunks.solidAt(player.x, player.z) && r.chunks.loaded > 24) g.set({ phase: 'ready', loadProgress: 1 }); }
+    c.frames++; c.stat += delta; c.loc += delta;
+    if (c.loc > 0.5) { c.loc = 0; const fl = g.view === 'fly' || g.view === 'drone', x = fl ? cam.position.x : player.x, z = fl ? cam.position.z : player.z, d = districtAt(x, z).id, n = nearestRoad(session.plan, x, z), road = n && n.d < 45 ? n.name : ''; if (d !== g.district || road !== g.road) g.set({ district: d, road }); }
+    if (c.stat > 0.5) { const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; g.set({ stats: { fps: Math.round(c.frames / c.stat), calls: gl.info.render.calls, tris: gl.info.render.triangles, units: r.chunks.loaded, queue: r.chunks.queue, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : 0 } }); c.frames = 0; c.stat = 0; }
+  });
+
+  return <PerformanceMonitor bounds={() => [32, 57]} flipflops={6} onChange={({ factor }) => useGame.getState().set({ adaptive: factor })} />;
+}
+const v = new THREE.Vector3(), w = new THREE.Vector3();
