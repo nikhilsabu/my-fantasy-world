@@ -2,32 +2,32 @@
 
 ## Character
 
-A mid-sized Kerala city on the Nila, seen mostly in warm late-afternoon light. Red clay-tiled roofs, lime-washed walls and laterite compound walls carry the older parts. Flat-roofed shop-houses with hand-painted signboards fill the centre, and pastel apartment blocks rise behind them. Coconut palms are never far away.
+A mid-sized Kerala city on a wide river, seen mostly in warm late-afternoon light. Red clay-tiled roofs, lime-washed walls and laterite compound walls carry the older parts. Flat-roofed shop-houses with hand-painted signboards fill the centre, and pastel apartment blocks rise behind them. Coconut palms are never far away.
 
 Signs are in Malayalam first, then English, with Hindi on railway boards.
 
 ## Terrain and water
 
-The Nila enters from the east, 70 to 85 m wide at first, and bends through the city to the harbour. Distant hills close the horizon.
+The river enters from the east, 70 to 85 m wide at first, and bends through the city to the harbour. Distant hills close the horizon.
 
 ## The 18 districts
 
 | District | Character | Plots |
 | --- | --- | --- |
-| Central Railway District | Nila Central with five platform faces, dense market streets | 269 |
+| Central Railway District | Muvattupuzha Central with five platform faces, dense market streets | 269 |
 | Central Bus Terminal | Concourse, sawtooth bays, yard and shops | 53 |
 | Commercial City Centre | Shop-houses, glass offices, hotels and banks | 562 |
 | International Airport | Runway, taxiway, apron, terminal and control tower | 2 |
-| Metro Corridor | Offices and flats under the viaduct on Nila Avenue | 77 |
+| Metro Corridor | Offices and flats under the viaduct on Muvattupuzha Avenue | 77 |
 | Industrial District | Metal sheds and truck roads | 659 |
-| Luxury Residential Area (Nila Hills) | Villas on curved, planted streets | 425 |
+| Luxury Residential Area (Muvattupuzha Hills) | Villas on curved, planted streets | 425 |
 | IT and Technology Park | Glass office blocks on large lawns | 136 |
 | Residential Township | Apartment blocks and family houses | 1,132 |
-| Educational District | Nila University and a government school | 136 |
-| Hospital and Medical District | Nila Medical College Hospital and pharmacies | 154 |
-| Sports and Recreation District | Nila Stadium among trees | 164 |
+| Educational District | Muvattupuzha University and a government school | 136 |
+| Hospital and Medical District | Muvattupuzha Medical College Hospital and pharmacies | 154 |
+| Sports and Recreation District | Muvattupuzha Stadium among trees | 164 |
 | Government and Public Services | Secretariat, police, fire station and Central Park | 99 |
-| Shopping and Entertainment | Nila Mall, Sree Nila Talkies and market streets | 240 |
+| Shopping and Entertainment | Muvattupuzha Mall, Muvattupuzha Talkies and market streets | 240 |
 | Riverfront District | Tiled houses and flats along Theeram Road | 616 |
 | Harbour and Water Transport | Cranes, containers and warehouses | 343 |
 | Traditional Kerala Village | Tiled homes in coconut groves, temple and church | 845 |
@@ -42,11 +42,11 @@ A plot is a site with an entrance, a boundary, planting and parking, not only a 
 - **Larger commerce**: showrooms, offices, headquarters, shopping complexes, hotels, multi-storey parking, petrol stations, workshops and fish markets.
 - **Landmarks**: every one has a gate or forecourt, a road connection, its own sign, and a step-free entrance that is reserved for the interiors of Phase 9.
 
-The skyline steps up from tiled lanes to mid-rise streets, with towers grouped at the centre, on Nila Hills and in the IT park, so that you can tell where you are from a distance.
+The skyline steps up from tiled lanes to mid-rise streets, with towers grouped at the centre, on Muvattupuzha Hills and in the IT park, so that you can tell where you are from a distance.
 
 ## Central Park and the riverfront
 
-Central Park has a lake with a fountain, walking and cycling loops, winding paths, three pavilions, a playground, an outdoor gym, benches and ringed flower beds. The promenade runs for 420 m along the north bank of the Nila: a stone walk, a separate cycle track, three timber viewing decks, a boat jetty and kiosks. A red arched footbridge crosses to the south bank, high enough for boats to pass.
+Central Park has a lake with a fountain, walking and cycling loops, winding paths, three pavilions, a playground, an outdoor gym, benches and ringed flower beds. The promenade runs for 420 m along the north bank of the Muvattupuzha: a stone walk, a separate cycle track, three timber viewing decks, a boat jetty and kiosks. A red arched footbridge crosses to the south bank, high enough for boats to pass.
 
 ## Trees and planting
 

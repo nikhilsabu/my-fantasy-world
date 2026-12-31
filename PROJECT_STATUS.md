@@ -1,6 +1,6 @@
 # Project status
 
-Updated 30 December 2026. The specification is [MASTER_PLAN.md](MASTER_PLAN.md): Nila City, Muvattupuzha 2050.
+Updated 30 December 2026. The specification is [MASTER_PLAN.md](MASTER_PLAN.md): Muvattupuzha 2050.
 
 | Milestone | State |
 | --- | --- |

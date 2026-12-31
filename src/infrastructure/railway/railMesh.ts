@@ -6,7 +6,7 @@ import { MeshBuilder, S, type V3 } from '../../world/generation/MeshBuilder';
 export const RAIL = { bed: 0.55, top: 0.78, platform: 1.62, wire: 6.3 };
 export interface TrackCtx { b: MeshBuilder; lod: 0 | 1 | 2; smooth(x: number, z: number): number; river(x: number, z: number): number; inChunk(x: number, z: number): boolean }
 
-/** Track centres beside the platforms of Nila Central. The two main lines run at 61.5 and 66.5. */
+/** Track centres beside the platforms of Muvattupuzha Central. The two main lines run at 61.5 and 66.5. */
 export const STATION = { loops: [{ x: 42.6, join: 61.5 }, { x: 47.4, join: 61.5 }, { x: 80.7, join: 66.5 }, { x: 86.2, join: 66.5 }], straight: 292, ends: 415 };
 
 let tracks: V2[][] | null = null;

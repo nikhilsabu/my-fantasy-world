@@ -1,4 +1,4 @@
-# Nila City
+# Muvattupuzha City
 
 A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you can walk, fly and drone through. The city, from the river to the shop signs, is generated in code from one seed. Its surfaces use CC0 photographs from Poly Haven and ambientCG.
 

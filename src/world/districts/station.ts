@@ -12,7 +12,7 @@ const PLAT = [
 ] as const;
 const LEN = 262, CREAM = 0xf0e2c0, RED = 0x9c3a2a, TEAK = 0x5d3a24, GREY = 0x8f8b84;
 
-/** Nila Central: a laterite and lime-plaster terminus with tiled roofs, five platforms and two footbridges. */
+/** Muvattupuzha Central: a laterite and lime-plaster terminus with tiled roofs, five platforms and two footbridges. */
 export function railwayStation({ b, rng, lod, ground, plants, glow }: SiteCtx): void {
   const g = ground(0, 0);
   const T = RAIL.platform;
@@ -184,7 +184,7 @@ function bench(b: MeshBuilder, x: number, y: number, z: number, yaw = 0): void {
   b.solid(0, 0, 0, 2.1, 0.5, 0.5).pop();
 }
 
-/** Nila Central Bus Stand: government concourse, private bays, workshop and yard. */
+/** Muvattupuzha Central Bus Stand: government concourse, private bays, workshop and yard. */
 export function busStand({ b, rng, lod, ground, plants, glow }: SiteCtx): void {
   const g = ground(-165, 130), X0 = -236, X1 = -94, Z0 = 50, Z1 = 214;
   b.push(0, g, 0);

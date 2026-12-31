@@ -14,7 +14,7 @@
 ## Main routes
 
 - **NH 966N**: the north to south highway on the east side.
-- **Nila Avenue**: the city's spine, from Airport Road through the centre, over the river and into the village.
+- **Muvattupuzha Avenue**: the city's spine, from Airport Road through the centre, over the river and into the village.
 - **Mahakavi Road** and **Kayal Road**: the northern and southern east to west routes around the centre.
 - **Railway Station Road**, **Terminal Road** and **Angadi Road**: the station and bus stand district.
 - **Airport Road**, **Harbour Road**, **Theeram Road**, **Malayoram Road**, **Thenpuzha Road**, **Arogya Road** and **Medical College Road**.
@@ -28,7 +28,7 @@ Smaller streets take invented house and tree names.
 - Ramps never exceed 11% grade, and roads meet at the same height at every junction.
 - NH 966N has no junctions at grade. Eighteen slip roads join it to the service roads on each side, and it passes over Mahakavi Road and Thenpuzha Road with more than 7 m of clearance.
 - Corners are rounded to suit the class of road, and zebra crossings, stop lines and lane arrows follow from the junction.
-- Two roundabouts, on Mahakavi Road at Nila Avenue and at Harbour Road.
+- Two roundabouts, on Mahakavi Road at Muvattupuzha Avenue and at Harbour Road.
 - Direction signs only name places that lie ahead.
 
 `tests/plan.test.ts` checks the connections, clearances, gradients, and that every lane leads somewhere.
@@ -39,8 +39,8 @@ Smaller streets take invented house and tree names.
 
 ## Other corridors
 
-- **Railway**: runs north to south with three stations: Nila Central, Vadakkarappuram and Thenpuzha. Only Nila Central is modelled in detail.
-- **Metro**: a viaduct above the Nila Avenue median, turning past the bus stand and the railway station to the waterfront. Six stations are planned and shown on the map, but not built.
+- **Railway**: runs north to south with three stations: Muvattupuzha Central, Vadakkarappuram and Thenpuzha. Only Muvattupuzha Central is modelled in detail.
+- **Metro**: a viaduct above the Muvattupuzha Avenue median, turning past the bus stand and the railway station to the waterfront. Six stations are planned and shown on the map, but not built.
 
 ## Not built yet
 

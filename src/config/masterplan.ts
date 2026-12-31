@@ -45,7 +45,7 @@ export const DISTRICTS: District[] = [
     { office: 2, apartment: 4, commercial: 2, hotel: 0.5, hq: 0.4 }, { apartment: 1 }, null, 14),
   d('industrial', 'Industrial District', 'വ്യവസായ മേഖല', '#7d7468', [[800, -2048, 2048, -1000]], [1400, -1420],
     { warehouse: 5, office: 1 }, { warehouse: 1 }, { sx: 230, sz: 190, cls: 'city', wiggle: 0 }, 12),
-  d('luxury', 'Luxury Residential Area', 'നിള ഹിൽസ്', '#6f8f5a', [[-2048, -1290, -1300, -430]], [-1680, -860],
+  d('luxury', 'Luxury Residential Area', 'മൂവാറ്റുപുഴ ഹിൽസ്', '#6f8f5a', [[-2048, -1290, -1300, -430]], [-1680, -860],
     { villa: 1 }, { villa: 1 }, { sx: 150, sz: 120, cls: 'street', wiggle: 22 }, 55),
   d('it', 'IT and Technology Park', 'ടെക്നോളജി പാർക്ക്', '#4b7fb0', [[-1300, -1290, -640, -900]], [-900, -1090],
     { office: 3, hq: 1, parking: 0.3 }, { office: 4, hq: 1, parking: 0.3 }, { sx: 210, sz: 150, cls: 'city', wiggle: 8 }, 30),
@@ -61,7 +61,7 @@ export const DISTRICTS: District[] = [
     { institution: 3, office: 1 }, { institution: 2, apartment: 1 }, { sx: 170, sz: 120, cls: 'city', wiggle: 5 }, 34),
   d('shopping', 'Shopping and Entertainment', 'ഷോപ്പിംഗ് മേഖല', '#c0607f', [[-700, 330, 330, 900]], [-509, 560],
     { commercial: 4, market: 3, complex: 0.8, hotel: 0.3 }, { market: 2, apartment: 2, kerala: 1 }, { sx: 130, sz: 110, cls: 'street', wiggle: 8 }, 18),
-  d('riverfront', 'Riverfront District', 'നിള തീരം', '#4f93a8', [[-1500, 330, -700, 1290], [-700, 900, 330, 1290], [330, 330, 1150, 700]], [-700, 1190],
+  d('riverfront', 'Riverfront District', 'മൂവാറ്റുപുഴ തീരം', '#4f93a8', [[-1500, 330, -700, 1290], [-700, 900, 330, 1290], [330, 330, 1150, 700]], [-700, 1190],
     { commercial: 1, apartment: 1, kerala: 2 }, { kerala: 3, villa: 1 }, { sx: 160, sz: 130, cls: 'street', wiggle: 16 }, 45),
   d('harbour', 'Harbour and Water Transport', 'തുറമുഖം', '#3d6f8f', [[-2048, 700, -1500, 2048], [-1500, 1290, -1000, 2048]], [-1705, 1000],
     { warehouse: 3 }, { warehouse: 2, village: 1 }, { sx: 200, sz: 180, cls: 'city', wiggle: 0 }, 14),
@@ -83,7 +83,7 @@ export const RAIL_MAIN: P2[] = [
   [64, 440], [58, 640], [44, 950], [80, 1250], [180, 1600], [300, 2050], [340, 2300],
 ];
 export const RAIL_STATIONS = [
-  { id: 'central', en: 'NILA CENTRAL', ml: 'നിള സെൻട്രൽ', hi: 'निला सेंट्रल', x: 64, z: 0 },
+  { id: 'central', en: 'MUVATTUPUZHA CENTRAL', ml: 'മൂവാറ്റുപുഴ സെൻട്രൽ', hi: 'मूवाट्टुपुझा सेंट्रल', x: 64, z: 0 },
   { id: 'north', en: 'VADAKKARAPPURAM', ml: 'വടക്കരപ്പുറം', hi: 'वडक्करप्पुरम', x: 1080, z: -1800 },
   { id: 'south', en: 'THENPUZHA', ml: 'തെൻപുഴ', hi: 'तेनपुषा', x: 80, z: 1250 },
 ];
@@ -103,7 +103,7 @@ export interface NamedRoad { id: string; name: string; cls: RoadClass; pts: P2[]
 export const ARTERIALS: NamedRoad[] = [
   { id: 'nh', name: 'NH 966N', cls: 'nh', pts: [[1480, -2048], [1420, -1500], [1360, -1150], [1080, -650], [960, -300], [880, 300], [820, 700], [780, 1100], [820, 1560], [950, 2048]] },
   { id: 'mg', name: 'Mahakavi Road', cls: 'main', pts: [[-1760, -430], [-1300, -430], [-545, -430], [-170, -430], [64, -430], [400, -430], [1010, -470], [1500, -680], [2040, -760]] },
-  { id: 'spine', name: 'Nila Avenue', cls: 'main', pts: [[-549, -1330], [-549, -1150], [-560, -900], [-550, -660], [-540, -430], [-545, 20], [-545, 340], [-520, 620], [-500, 900], [-480, 1250], [-470, 1560], [-440, 2040]] },
+  { id: 'spine', name: 'Muvattupuzha Avenue', cls: 'main', pts: [[-549, -1330], [-549, -1150], [-560, -900], [-550, -660], [-540, -430], [-545, 20], [-545, 340], [-520, 620], [-500, 900], [-480, 1250], [-470, 1560], [-440, 2040]] },
   { id: 'south-ring', name: 'Kayal Road', cls: 'main', pts: [[-1800, 350], [-1250, 330], [-545, 340], [-175, 428], [64, 440], [400, 405], [660, 335], [780, 215], [900, 150]] },
   { id: 'airport', name: 'Airport Road', cls: 'main', pts: [[-1700, -1330], [-600, -1330], [0, -1330], [600, -1300], [1385, -1280]] },
   { id: 'village-ring', name: 'Thenpuzha Road', cls: 'city', underpass: true, pts: [[-470, 1540], [0, 1520], [180, 1530], [500, 1540], [820, 1560], [1300, 1480], [1600, 1350], [2040, 1300]] },
@@ -132,10 +132,10 @@ export const ARTERIALS: NamedRoad[] = [
 
 /** Pedestrian bridges over busy roads, placed at the nearest point of the named road. */
 export const FOOTBRIDGES: { road: string; at: P2 }[] = [
-  { road: 'Railway Station Road', at: [-75, 128] }, { road: 'Mahakavi Road', at: [-350, -430] }, { road: 'Nila Avenue', at: [-545, 390] },
+  { road: 'Railway Station Road', at: [-75, 128] }, { road: 'Mahakavi Road', at: [-350, -430] }, { road: 'Muvattupuzha Avenue', at: [-545, 390] },
   { road: 'Airport Road', at: [-330, -1330] }, { road: 'NH 966N', at: [880, -140] },
 ];
-/** The stone promenade on the north bank, west of the Nila Avenue bridge, and its footbridge. */
+/** The stone promenade on the north bank, west of the Muvattupuzha Avenue bridge, and its footbridge. */
 export const PROMENADE = { x0: -985, x1: -565, deck: 3.1, front: 3, back: 21, bridge: -628 };
 
 /** The street-level quality benchmark: denser furniture and closer detail. */
@@ -152,38 +152,38 @@ export interface Site { id: string; kind: SiteKind; name: string; rect: Rect; /*
 
 /** Land reserved before streets and lots are generated. */
 export const SITES: Site[] = [
-  { id: 'station', kind: 'railway-station', name: 'Nila Central Railway Station', rect: [-62, -80, 32, 104], face: 'w', landmark: true },
-  { id: 'busstand', kind: 'bus-terminal', name: 'Nila Central Bus Stand', rect: [-236, 50, -94, 214], face: 'n', landmark: true },
-  { id: 'airport', kind: 'airport', name: 'Nila International Airport', rect: [-2030, -2048, 780, -1352], face: 's', landmark: true },
-  { id: 'park', kind: 'park', name: 'Nila Central Park', rect: [-1470, -408, -1040, -80], face: 's', landmark: true },
-  { id: 'secretariat', kind: 'secretariat', name: 'Nila Secretariat', rect: [-1400, 200, -1240, 304], face: 's', landmark: true },
+  { id: 'station', kind: 'railway-station', name: 'Muvattupuzha Central Railway Station', rect: [-62, -80, 32, 104], face: 'w', landmark: true },
+  { id: 'busstand', kind: 'bus-terminal', name: 'Muvattupuzha Central Bus Stand', rect: [-236, 50, -94, 214], face: 'n', landmark: true },
+  { id: 'airport', kind: 'airport', name: 'Muvattupuzha International Airport', rect: [-2030, -2048, 780, -1352], face: 's', landmark: true },
+  { id: 'park', kind: 'park', name: 'Muvattupuzha Central Park', rect: [-1470, -408, -1040, -80], face: 's', landmark: true },
+  { id: 'secretariat', kind: 'secretariat', name: 'Muvattupuzha Secretariat', rect: [-1400, 200, -1240, 304], face: 's', landmark: true },
   { id: 'police', kind: 'police', name: 'Police Station', rect: [-1130, 268, -1080, 306], face: 's' },
   { id: 'fire', kind: 'fire', name: 'Fire Station', rect: [-1200, 268, -1145, 306], face: 's' },
   { id: 'post', kind: 'post', name: 'Head Post Office', rect: [-300, -414, -268, -384], face: 'n' },
   { id: 'library', kind: 'library', name: 'Public Library', rect: [-525, 262, -470, 318], face: 'w' },
   { id: 'santhwanam', kind: 'clinic', name: 'Santhwanam Multi-Speciality Hospital', rect: [-438, -84, -362, 5], face: 's', landmark: true },
   { id: 'garden', kind: 'garden', name: 'Municipal Garden', rect: [-238, -94, -176, 5], face: 's' },
-  { id: 'college', kind: 'college', name: 'Nila College of Engineering', rect: [-430, -1306, -290, -1190], face: 'n', landmark: true },
-  { id: 'vidyalaya', kind: 'privateschool', name: 'Nila Vidyalaya', rect: [-765, -550, -655, -446], face: 's' },
+  { id: 'college', kind: 'college', name: 'Muvattupuzha College of Engineering', rect: [-430, -1306, -290, -1190], face: 'n', landmark: true },
+  { id: 'vidyalaya', kind: 'privateschool', name: 'Muvattupuzha Vidyalaya', rect: [-765, -550, -655, -446], face: 's' },
   { id: 'civil', kind: 'office', name: 'Civil Station', rect: [-628, -345, -557, -268], face: 'e' },
   { id: 'hall', kind: 'hall', name: 'Community Hall', rect: [-636, 250, -561, 314], face: 'e' },
-  { id: 'convention', kind: 'convention', name: 'Nila Convention Centre', rect: [-856, 712, -742, 806], face: 's', landmark: true },
-  { id: 'hospital', kind: 'hospital', name: 'Nila Medical College Hospital', rect: [-436, -566, -266, -448], face: 's', landmark: true },
-  { id: 'university', kind: 'university', name: 'Nila University', rect: [-150, -1308, 80, -1160], face: 'n', landmark: true },
+  { id: 'convention', kind: 'convention', name: 'Muvattupuzha Convention Centre', rect: [-856, 712, -742, 806], face: 's', landmark: true },
+  { id: 'hospital', kind: 'hospital', name: 'Muvattupuzha Medical College Hospital', rect: [-436, -566, -266, -448], face: 's', landmark: true },
+  { id: 'university', kind: 'university', name: 'Muvattupuzha University', rect: [-150, -1308, 80, -1160], face: 'n', landmark: true },
   { id: 'school', kind: 'school', name: 'Government Higher Secondary School', rect: [240, -1290, 360, -1190], face: 'n' },
-  { id: 'stadium', kind: 'stadium', name: 'Nila Stadium', rect: [520, -690, 760, -470], face: 's', landmark: true },
-  { id: 'mall', kind: 'mall', name: 'Nila Mall', rect: [-500, 440, -350, 590], face: 'w', landmark: true },
-  { id: 'cinema', kind: 'cinema', name: 'Sree Nila Talkies', rect: [-610, 440, -560, 500], face: 'e' },
+  { id: 'stadium', kind: 'stadium', name: 'Muvattupuzha Stadium', rect: [520, -690, 760, -470], face: 's', landmark: true },
+  { id: 'mall', kind: 'mall', name: 'Muvattupuzha Mall', rect: [-500, 440, -350, 590], face: 'w', landmark: true },
+  { id: 'cinema', kind: 'cinema', name: 'Muvattupuzha Talkies', rect: [-610, 440, -560, 500], face: 'e' },
   { id: 'temple', kind: 'temple', name: 'Temple', rect: [-448, 1440, -340, 1522], face: 'w' },
   { id: 'church', kind: 'church', name: 'Church', rect: [-240, 1550, -190, 1625], face: 'n' },
   { id: 'mosque', kind: 'mosque', name: 'Mosque', rect: [-1100, 348, -1050, 400], face: 'n' },
-  { id: 'harbour', kind: 'harbour', name: 'Nila Harbour', rect: [-1960, 1000, -1730, 1330], face: 'e', landmark: true },
+  { id: 'harbour', kind: 'harbour', name: 'Muvattupuzha Harbour', rect: [-1960, 1000, -1730, 1330], face: 'e', landmark: true },
 ];
 
 /** Short names and positions for the printed city map, placed so that they never collide. */
 export const MAP_LABELS: Record<string, [string, number, number]> = {
   railway: ['Central Railway', 150, -230], bus: ['Bus Terminal', -200, 215], commercial: ['City Centre', -650, -170], airport: ['International Airport', -620, -1690], metro: ['Metro Corridor', -545, -870], industrial: ['Industrial', 1420, -1520],
-  luxury: ['Nila Hills', -1690, -860], it: ['IT Park', -960, -1110], township: ['Township', 740, -60], education: ['Education', 200, -1050], medical: ['Medical', -110, -650], sports: ['Sports', 870, -700],
+  luxury: ['Muvattupuzha Hills', -1690, -860], it: ['IT Park', -960, -1110], township: ['Township', 740, -60], education: ['Education', 200, -1050], medical: ['Medical', -110, -650], sports: ['Sports', 870, -700],
   government: ['Government', -1240, 130], shopping: ['Shopping', -230, 640], riverfront: ['Riverfront', -1090, 560], harbour: ['Harbour', -1740, 900], village: ['Old Village', -330, 1620], agriculture: ['Paddy and Farmland', 1560, 520],
 };
 
@@ -192,11 +192,11 @@ export interface Teleport { id: string; name: string; ml: string; x: number; z: 
 /** Buildings the plan insists on, claimed before ordinary plots are cut. */
 export const CLAIMS: { style: LotStyle; road: string; at: P2 }[] = [
   { style: 'petrol', road: 'Terminal Road', at: [-330, 20] }, { style: 'fishmarket', road: 'Angadi Road', at: [-255, -330] }, { style: 'workshop', road: 'Depot Road', at: [-480, 234] },
-  { style: 'hotel', road: 'Nila Avenue', at: [-545, -60] }, { style: 'parking', road: 'Tharakan Street', at: [-330, -106] }, { style: 'complex', road: 'Nila Avenue', at: [-545, 100] },
+  { style: 'hotel', road: 'Muvattupuzha Avenue', at: [-545, -60] }, { style: 'parking', road: 'Tharakan Street', at: [-330, -106] }, { style: 'complex', road: 'Muvattupuzha Avenue', at: [-545, 100] },
   { style: 'petrol', road: 'Mahakavi Road', at: [-1000, -430] }, { style: 'petrol', road: 'Mahakavi Road', at: [560, -440] }, { style: 'petrol', road: 'Kayal Road', at: [240, 425] }, { style: 'petrol', road: 'Airport Road', at: [-900, -1330] },
-  { style: 'petrol', road: 'NH 966N Service Road', at: [1330, -950] }, { style: 'petrol', road: 'NH 966N Service Road', at: [900, 0] }, { style: 'petrol', road: 'Harbour Road', at: [-1760, 200] }, { style: 'petrol', road: 'Nila Avenue', at: [-480, 1330] },
+  { style: 'petrol', road: 'NH 966N Service Road', at: [1330, -950] }, { style: 'petrol', road: 'NH 966N Service Road', at: [900, 0] }, { style: 'petrol', road: 'Harbour Road', at: [-1760, 200] }, { style: 'petrol', road: 'Muvattupuzha Avenue', at: [-480, 1330] },
   { style: 'workshop', road: 'NH 966N Service Road', at: [840, 1200] }, { style: 'workshop', road: 'NH 966N Service Road', at: [1200, -760] }, { style: 'workshop', road: 'Kayal Road', at: [-1500, 340] }, { style: 'fishmarket', road: 'Theeram Road', at: [-700, 1210] },
-  { style: 'hotel', road: 'Puzhayoram Road', at: [-700, 800] }, { style: 'hotel', road: 'Mahakavi Road', at: [-420, -430] }, { style: 'parking', road: 'Nila Avenue', at: [-545, -230] }, { style: 'hq', road: 'Nila Avenue', at: [-545, -180] },
+  { style: 'hotel', road: 'Puzhayoram Road', at: [-700, 800] }, { style: 'hotel', road: 'Mahakavi Road', at: [-420, -430] }, { style: 'parking', road: 'Muvattupuzha Avenue', at: [-545, -230] }, { style: 'hq', road: 'Muvattupuzha Avenue', at: [-545, -180] },
 ];
 /** Land use that overrides the district for side streets. */
 export const POCKETS: { rect: Rect; back: Partial<Record<LotStyle, number>> }[] = [{ rect: [-535, 36, -262, 222], back: { kerala: 4, villa: 4 } }];

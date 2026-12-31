@@ -36,7 +36,7 @@ export function waterNormals(): THREE.DataTexture {
 
 export async function signAtlas(): Promise<THREE.CanvasTexture> {
   const ml = SIGN_IDS.map((i) => SIGNS[i].ml).join('');
-  await Promise.all([document.fonts.load(`700 48px "Anek Malayalam"`, ml), document.fonts.load(`700 48px "Anek Malayalam"`, 'ABCabc'), document.fonts.load(`500 48px "Anek Malayalam"`, ml + 'ABC'), document.fonts.load(`700 48px "Anek Devanagari"`, 'निला')]);
+  await Promise.all([document.fonts.load(`700 48px "Anek Malayalam"`, ml), document.fonts.load(`700 48px "Anek Malayalam"`, 'ABCabc'), document.fonts.load(`500 48px "Anek Malayalam"`, ml + 'ABC'), document.fonts.load(`700 48px "Anek Devanagari"`, 'मूवाट्टुपुझा सेंट्रल')]);
   const cv = document.createElement('canvas'); cv.width = ATLAS.width; cv.height = ATLAS.height;
   const g = cv.getContext('2d')!; g.textAlign = 'center'; g.textBaseline = 'middle';
   const fit = (t: string, w: number, size: number, weight: number) => { g.font = `${weight} ${size}px ${FONT}`; const m = g.measureText(t).width; if (m > w) g.font = `${weight} ${(size * w) / m}px ${FONT}`; };
@@ -44,7 +44,7 @@ export async function signAtlas(): Promise<THREE.CanvasTexture> {
     const s: Sign = SIGNS[id], x = (i % ATLAS.cols) * ATLAS.cellW, y = Math.floor(i / ATLAS.cols) * ATLAS.cellH, w = ATLAS.cellW, h = ATLAS.cellH, cx = x + w / 2;
     g.fillStyle = s.bg; g.fillRect(x, y, w, h);
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = s.fg; g.strokeStyle = s.fg;
-    if (s.hi) { fit(s.ml, w - 40, 42, 700); g.fillText(s.ml, cx, y + 28); fit(s.hi, w - 40, 36, 700); g.fillText(s.hi, cx, y + 66); fit(s.en, w - 40, 38, 700); g.fillText(s.en, cx, y + 103); }
+    if (s.hi) { fit(s.ml, w - 40, 40, 700); g.fillText(s.ml, cx, y + 23); fit(s.hi, w - 40, 27, 700); g.fillText(s.hi, cx, y + 61); fit(s.en, w - 40, 34, 700); g.fillText(s.en, cx, y + 107); }
     else if (!s.ml) { fit(s.en, w - 30, 58, 700); g.fillText(s.en, cx, y + h / 2 + 4); if (id.startsWith('led') || id.startsWith('b')) { g.fillStyle = 'rgba(0,0,0,.34)'; for (let k = 0; k < w; k += 5) g.fillRect(x + k, y, 1.4, h); for (let k = 0; k < h; k += 5) g.fillRect(x, y + k, w, 1.4); } }
     else { fit(s.ml, w - 44, 58, 700); g.fillText(s.ml, cx, y + 47); fit(s.en, w - 60, 32, 500); g.fillText(s.en, cx, y + 98); if (!id.startsWith('ad')) { g.globalAlpha = 0.6; g.lineWidth = 3; g.strokeRect(x + 6, y + 6, w - 12, h - 12); } }
     g.restore();

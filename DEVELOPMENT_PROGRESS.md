@@ -148,7 +148,7 @@ Pictures, taken from the same camera positions where they are compared: `docs/sc
 
 `npm test` checks that every road joins one network, plots never overlap roads, rail, water or each other, flyovers and rail bridges have clearance, every lane leads somewhere and keeps left, neighbouring homes differ, and that sampled areas have no plants on roads or rails and no street objects in the lanes.
 
-`npm run verify` covers arriving on foot in all 18 districts, every key, the station walk, the station's step-free ramp, the Nila Avenue bridge, the promenade and its footbridge, running at shop fronts, freeing memory when the setting changes, and an empty error console. These runs also found, and led to fixing, a railing that blocked the footbridge and a car parked on an arrival point.
+`npm run verify` covers arriving on foot in all 18 districts, every key, the station walk, the station's step-free ramp, the Muvattupuzha Avenue bridge, the promenade and its footbridge, running at shop fronts, freeing memory when the setting changes, and an empty error console. These runs also found, and led to fixing, a railing that blocked the footbridge and a car parked on an arrival point.
 
 More than 60 views were checked by eye. That is a sample, not the whole city. The ten required pictures are in `docs/screenshots`.
 

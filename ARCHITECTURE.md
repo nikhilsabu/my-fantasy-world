@@ -9,7 +9,7 @@ An original Kerala city that can be explored in a browser. 1 unit is 1 metre, +x
 Generation runs in this order, so that later steps can only use land that earlier steps left free:
 
 1. **Terrain**: smooth base land with small-scale relief.
-2. **Water**: the Nila is cut into the land as a distance field.
+2. **Water**: the river is cut into the land as a distance field.
 3. **Transport**: railway, metro corridor and main roads, with ramps wherever they cross water or rail.
 4. **Streets**: each district adds its own street pattern and joins it to the main network. Loose ends are joined up or finished with a turning circle, and anything unconnected is removed. The lane graph for future traffic is derived from the result.
 5. **Plots**: both sides of every road are walked, and plots are claimed on a 2 m occupancy grid.
