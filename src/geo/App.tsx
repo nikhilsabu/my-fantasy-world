@@ -28,7 +28,7 @@ export function App() {
     {data && <Canvas dpr={1} shadows="percentage" gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.02 }} camera={{ fov: 48, near: 1, far: 45000 }}><World {...data} /></Canvas>}
     <div id="geo-labels" aria-hidden="true" />
     {data && st.ready && <Panel {...data} />}
-    {(!st.ready || st.error) && <div className="loading" role="status"><h1>Nila City</h1><p>{st.error ?? 'Laying out Muvattupuzha'}</p>{!st.error && <i style={{ transform: `scaleX(${.05 + st.progress * .95})` }} />}</div>}
+    {(!st.ready || st.error) && <div className="loading" role="status"><h1>Muvattupuzha</h1><p>{st.error ?? 'Laying out the town'}</p>{!st.error && <i style={{ transform: `scaleX(${.05 + st.progress * .95})` }} />}</div>}
   </>;
 }
 
@@ -58,7 +58,7 @@ function Panel({ geo, town }: { geo: Geo; town: Town }) {
   const names = (k: GeoLabel['kind']) => { const s = new Set<string>(); return geo.map.labels.filter((l) => l.kind === k && !s.has(l.name) && s.add(l.name)).sort((a, b) => a.name.localeCompare(b.name)); };
   const r = picked?.road, osm = r && `https://www.openstreetmap.org/way/${r.id}`;
   return <div className="panel">
-    <header className="title"><h1>Nila City</h1><p>Muvattupuzha 2050 <span>The city of three rivers</span></p></header>
+    <header className="title"><h1>Muvattupuzha</h1><p>2050 <span>The city of three rivers</span></p></header>
     <nav className="views" aria-label="Views">
       {VIEWS.map((v) => <button key={v.id} aria-pressed={st.view === v.id} onClick={() => rig().go(v)}>{v.label}</button>)}
       <button aria-expanded={st.menu} onClick={() => st.set({ menu: !st.menu })}>Go to…</button>

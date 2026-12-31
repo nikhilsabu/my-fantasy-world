@@ -1,12 +1,8 @@
-# Nila City
+# Muvattupuzha 2050
 
-A browser-based 3D open world: a fictional Kerala city of 4 km by 4 km that you can walk, fly and drone through. The city, from the river to the shop signs, is generated in code from one seed. Its surfaces use CC0 photographs from Poly Haven and ambientCG.
+The real town of Muvattupuzha in Kerala, the city of three rivers, as a 3D place you can fly over and walk through in the browser. It is growing towards the town as it could be in 2050.
 
-Phases 1 and 2 of 12 are built: the explorable city, and its roads and architecture. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what works and what does not yet.
-
-## The real Muvattupuzha
-
-The project is moving to a real place: Muvattupuzha, the city of three rivers, as it could be in 2050. Milestones 1 and 2 are on their own page, `/geography.html`: real terrain, rivers, roads and bridges, then the existing buildings, 33 landmarks and the vegetation. The data comes from OpenStreetMap and Copernicus. What the map does not know is estimated and marked as such. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [GEOGRAPHY.md](GEOGRAPHY.md).
+Milestones 1 and 2 of 8 are built: real terrain, rivers, roads and bridges, then the existing buildings, 33 landmarks and the vegetation, over 6 km by 6 km. The data comes from OpenStreetMap and Copernicus. What the map does not know is estimated and marked as such. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for what works and what does not yet.
 
 ![Muvattupuzha from the air](docs/screenshots/milestone-2/01-town.jpg)
 
@@ -23,53 +19,38 @@ npm run preview    # serve the production build
 
 ## Controls
 
-| Key | Action |
+| From the air | Action |
 | --- | --- |
-| W A S D, mouse | Move and look |
-| Shift | Run, then sprint if held, or fly faster |
-| Space / Q | Jump, or rise and descend when flying |
-| C | First person, third person, drone |
-| E | Sit on a bench or get into a parked auto, and get up again |
-| 1 / 2 / 3 | Look around / talk / use the phone |
-| Scroll / X | Camera distance / other shoulder |
-| F | Free camera |
-| V | Cinematic camera: slow and smooth, scroll changes the lens |
-| H | Hide or show the display, for screenshots |
-| M | City map: click a road or district to travel |
-| G | Go to a district or landmark |
-| T / R | Change time / weather |
-| P | Show or hide the performance panel |
-| Esc | Pause and graphics settings: Low, Medium, High, Cinematic |
+| Drag | Turn |
+| Scroll or pinch | Zoom |
+| Right-drag | Move |
+| Click a building or a road | Show its card |
+| Walk here | Go down to the street |
 
-In the development server only, B shows the debug view and 1 to 5 switch its layers: road boundaries, building footprints, collision boxes, district boundaries and traffic lanes.
+| On foot | Action |
+| --- | --- |
+| W A S D | Walk |
+| Shift | Run |
+| Drag | Look around |
+| Back to the air | Leave the street |
+
+**Go to…** lists the landmarks, bridges and places. **Detail** sets Low, Medium, High, Ultra or automatic, and shows the frames per second.
 
 ## Check it
 
 ```bash
-npm test                     # city plan, geometry budgets, repeatable generation
+npm test             # the map data, buildings, plants and routes
 npm run build
-npm run verify               # plays the built game in Chromium (needs Playwright)
-npm run verify:geo           # uses the Muvattupuzha page in Chromium
-npm run preview              # leave running, then in another terminal:
-HEADED=1 npm run measure -- low   # real frame rate on your graphics card: low, medium, high or cinematic
+npm run verify       # uses the built page in Chromium (needs Playwright, about 7 minutes)
 ```
 
 ## Documents
 
-- [MASTER_PLAN.md](MASTER_PLAN.md): the long-term specification, Muvattupuzha 2050
+- [MASTER_PLAN.md](MASTER_PLAN.md): the long-term specification
 - [PROJECT_STATUS.md](PROJECT_STATUS.md): milestones, checks and known limits
-- [GEOGRAPHY.md](GEOGRAPHY.md): how the real town is modelled, and what is estimated
-- [ARCHITECTURE.md](ARCHITECTURE.md): how the city game is built, and its original 12 phases
-- [WORLD_DESIGN.md](WORLD_DESIGN.md): districts, terrain, buildings and visual direction
-- [ROAD_NETWORK.md](ROAD_NETWORK.md): roads, bridges, rail and metro corridors
+- [GEOGRAPHY.md](GEOGRAPHY.md): how the town is modelled, and what is estimated
 - [ASSET_MANIFEST.md](ASSET_MANIFEST.md): every asset, its source and licence
-- [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md): status, test results and measurements
 
-## Screenshots
+## The earlier city
 
-![Commercial street](docs/screenshots/01-commercial-street.jpg)
-![Residential street](docs/screenshots/02-residential-street.jpg)
-![Railway station entrance](docs/screenshots/06-station-entrance.jpg)
-![Riverfront promenade and footbridge](docs/screenshots/09-riverfront.jpg)
-
-The full set is in [docs/screenshots](docs/screenshots).
+Until 31 December 2026 this repository also held a game set in an invented Kerala city, first called Nila City. It was removed when the real town became the main page. All of it, with its walking character and photographed surfaces, is still in the history at commit `4901bb7`. To look at it: `git checkout 4901bb7`.

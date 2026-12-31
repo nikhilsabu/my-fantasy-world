@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const out = process.argv[2] ?? 'docs/screenshots/milestone-2', only = process.argv[3]?.split(','), url = process.env.NILA_URL ?? 'http://localhost:4173', scale = +(process.env.SCALE ?? 1), quality = process.env.QUALITY ?? 'high'; mkdirSync(out, { recursive: true });
+const out = process.argv[2] ?? 'docs/screenshots/milestone-2', only = process.argv[3]?.split(','), url = process.env.SITE_URL ?? 'http://localhost:4173', scale = +(process.env.SCALE ?? 1), quality = process.env.QUALITY ?? 'high'; mkdirSync(out, { recursive: true });
 // orbit: [target x, z, offset east, up, south]. mark: a landmark, with `card`, `air` (metres) or on foot. at: nearest road.
 const SHOTS = {
   '01-town': { orbit: [250, 250, -330, 420, 900] }, '02-nehru-circle': { orbit: [-4, -7, -95, 88, 118] }, '03-holy-magi': { mark: 'Holy Magi Forane Church', card: 1 }, '04-temple': { mark: 'Sree Kumara Bhajana Devaswom Temple', air: 46 },
@@ -14,7 +14,7 @@ const SHOTS = {
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: scale }); page.setDefaultTimeout(180000); page.on('pageerror', (e) => console.log('pageerror', e.message)); page.on('console', (m) => m.type() === 'error' && console.log(m.text().slice(0, 500)));
-  await page.goto(`${url}/geography.html?quality=${quality}`); await page.waitForSelector('.panel');
+  await page.goto(`${url}/?quality=${quality}`); await page.waitForSelector('.panel');
   for (const [name, s] of Object.entries(SHOTS)) {
     if (only && !only.some((o) => name.includes(o))) continue;
     await page.evaluate((s) => {

@@ -1,8 +1,7 @@
 import * as THREE from 'three';
-import { foliageAtlas } from '../materials/textures';
-import { plantGeometry } from '../nature/geometry';
-import type { Plant } from '../nature/trees';
-import { hash2 } from '../utils/rng';
+import { foliageAtlas } from './foliage';
+import { type Plant, plantGeometry } from './flora';
+import { hash2 } from './random';
 import type { Ground } from './ground';
 import { shared } from './shading';
 import { LAND, type Town } from './town';

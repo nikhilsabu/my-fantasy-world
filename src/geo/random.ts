@@ -10,7 +10,7 @@ export function hash2(a: number, b: number, seed = 0): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Small deterministic generator. Every system takes one derived from the world seed. */
+/** Small deterministic generator. The same seed always gives the same row of numbers. */
 export class Rng {
   private s: number;
   constructor(seed: number | string) { this.s = (typeof seed === 'string' ? hashString(seed) : seed) >>> 0; }
