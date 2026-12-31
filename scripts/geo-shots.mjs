@@ -15,7 +15,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: scale }); page.setDefaultTimeout(90000);
   const said = new Set(); page.on('console', (m) => { const t = m.text().replace(/^\[.*?\]/, '').slice(0, 900); if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall/.test(t) && !said.has(t)) { said.add(t); console.log(m.type(), t); } }); page.on('pageerror', (e) => console.log('pageerror', e.message));
-  for (let i = 0; ; i++) { try { await page.goto(`http://localhost:${port}/geography.html`); break; } catch (e) { if (i > 40) throw e; await page.waitForTimeout(150); } }
+  for (let i = 0; ; i++) { try { await page.goto(`http://localhost:${port}/`); break; } catch (e) { if (i > 40) throw e; await page.waitForTimeout(150); } }
   await page.waitForSelector('.panel');
   for (const [name, s] of Object.entries(SHOTS)) {
     if (only && !only.some((o) => name.includes(o))) continue; const t = Date.now();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { Plant } from './trees';
-import { Rng } from '../utils/rng';
+import { Rng } from './random';
+
+export type Plant = 'palm' | 'areca' | 'mango' | 'jack' | 'banyan' | 'rubber' | 'bamboo' | 'banana' | 'bush' | 'flower' | 'grass' | 'paddy';
 
 /** Plants are built from textured cards. Cells match the foliage atlas. */
 const Q = { frond: [0, 0.5], cluster: [0.25, 0.5], banana: [0.5, 0.5], solid: [0.75, 0.5], fine: [0, 0], dense: [0.25, 0], bloom: [0.5, 0], blade: [0.75, 0] } as const;

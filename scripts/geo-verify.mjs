@@ -9,13 +9,17 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'previe
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let bad = 0; const check = (name, ok, note = '') => { if (!ok) bad++; console.log(ok ? 'pass' : 'FAIL', name, note); };
 const wrong = [];
-async function open(options) {
+async function open(options, path = '') {
   const c = await browser.newContext(options), page = await c.newPage(); page.setDefaultTimeout(60000);
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); }); page.on('pageerror', (e) => wrong.push(e.message)); page.on('response', (r) => { if (r.status() >= 400) wrong.push(`${r.status()} ${r.url()}`); });
-  for (let i = 0; ; i++) { try { await page.goto(`http://localhost:${port}/geography.html`); break; } catch (e) { if (i > 60) throw e; await page.waitForTimeout(150); } }
+  for (let i = 0; ; i++) { try { await page.goto(`http://localhost:${port}/${path}`); break; } catch (e) { if (i > 60) throw e; await page.waitForTimeout(150); } }
   await page.waitForSelector('.panel'); await page.evaluate(() => { window.S = () => window.__geo.live.session; window.U = () => window.__geo.useGeo.getState(); }); return page;
 }
 const settle = async (p) => { await p.waitForTimeout(300); await p.waitForFunction(() => !S().rig.flight && S().settled); await p.waitForTimeout(300); };
+async function oldLinks() {
+  const p = await open({ viewport: { width: 480, height: 320 } }, 'geography.html?quality=low');
+  check('old /geography.html link opens the main page and keeps its options', new URL(p.url()).pathname === '/' && new URL(p.url()).search === '?quality=low', p.url()); await p.context().close();
+}
 async function desktop() {
   const p = await open({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
   for (const v of ['Whole town', 'Three rivers', 'Town bridges', 'Nehru Circle', 'Chalikkadavu']) { await p.click(`.views >> text="${v}"`); await settle(p); check(`view: ${v}`, await p.getAttribute(`.views >> text="${v}"`, 'aria-pressed') === 'true'); }
@@ -59,7 +63,8 @@ async function small(name, options) {
   await p.tap('text="Go to…"'); await p.waitForTimeout(200); await p.screenshot({ path: `${out}/${name}-menu.jpg`, type: 'jpeg', quality: 85 }); await p.tap('.goto >> text="ITR Junction"'); await settle(p); await p.tap('text="Walk here"'); await p.waitForTimeout(500); check(`${name}: walk mode opens`, await p.evaluate(() => U().mode) === 'walk'); await p.screenshot({ path: `${out}/${name}-walk.jpg`, type: 'jpeg', quality: 85 });
 }
 try {
-  const done = await Promise.allSettled([desktop(), small('phone', { viewport: { width: 390, height: 844 } }), small('tablet', { viewport: { width: 820, height: 1180 } })]);
+  // The old link first and alone: drawing in software, four pages at once are too slow to load. LINKS=1 stops after it.
+  const done = await Promise.allSettled([oldLinks()]); if (!process.env.LINKS) done.push(...await Promise.allSettled([desktop(), small('phone', { viewport: { width: 390, height: 844 } }), small('tablet', { viewport: { width: 820, height: 1180 } })]));
   for (const d of done) if (d.status === 'rejected') check('finished', false, String(d.reason).slice(0, 400)); check('no console errors', !wrong.length, wrong.slice(0, 3).join(' '));
 } finally { await browser.close(); server.kill(); }
 process.exit(bad ? 1 : 0);

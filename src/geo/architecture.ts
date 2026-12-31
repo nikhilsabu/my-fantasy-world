@@ -1,6 +1,6 @@
 import { Builder, Frame, MAT, type Mat, type Tone } from './mesh';
 import type { Building } from './town';
-import { Rng } from '../utils/rng';
+import { Rng } from './random';
 
 /**
  * Builds the shape of one building from its footprint. Kerala town architecture: recessed windows under concrete sunshades,

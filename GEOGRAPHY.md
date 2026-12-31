@@ -1,6 +1,6 @@
 # The geography of Muvattupuzha
 
-How the real town becomes a 3D model, what is measured and what is estimated. Open it with `npm run dev` and go to `/geography.html`.
+How the real town becomes a 3D model, what is measured and what is estimated. Open it with `npm run dev`.
 
 ## Place and scale
 
@@ -26,7 +26,7 @@ Full notices are in [SOURCES.txt](public/geo/muvattupuzha/SOURCES.txt). The page
 3. **Roads.** Every road keeps its mapped line. All road heights are solved together, so roads that share a junction meet at one height, slopes stay gentle and bridges clear the water. The ground is then shaped to the roads.
 4. **Junctions and bridges.** Corners are rounded, medians and islands come from the gaps between carriageways, and decks get parapets, beams, piers and abutments.
 
-The page itself is in `src/geo`. It shares no code with the city game.
+The page itself is in `src/geo`.
 
 ## Measured, estimated and invented
 
@@ -79,7 +79,7 @@ python tools/geo/build.py
 python tools/geo/town.py                  # buildings, landmarks and plants
 python tools/geo/check.py                 # compares the model with the raw map
 npm test                                  # includes tests/geography.test.ts and tests/town.test.ts
-npm run build && npm run verify:geo       # uses the page in Chromium (needs Playwright)
+npm run build && npm run verify          # uses the page in Chromium (needs Playwright)
 node scripts/geo-shots.mjs                # pictures of the geography
 node scripts/town-shots.mjs               # pictures of the town (needs npm run preview -- --port 4173)
 ```
