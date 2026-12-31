@@ -5,6 +5,7 @@ import { matte } from './shading';
 
 type V3 = [number, number, number];
 /** Collects quads and triangles for one mesh. */
+const OLD_BRIDGE = '284833205';
 class Mesh3 {
   p: number[] = []; c: number[] = [];
   quad(a: V3, b: V3, c: V3, d: V3, tone = 1) { this.p.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) this.c.push(tone, tone, tone); }
@@ -102,7 +103,18 @@ export function buildRoads(geo: Geo, ground: Ground) {
       }
     }
   }
+  // The Old Muvattupuzha Bridge of 1914 rests on three arches. Their number is documented, their exact curve is estimated.
+  const old = lines.find((l) => l.road.id === OLD_BRIDGE), arched = old ? old.pts.filter((_, i) => +old.road.f[i] & 1) : []; if (old && arched.length > 1) {
+    const len = [0]; for (let i = 1; i < arched.length; i++) len.push(len[i - 1] + Math.hypot(arched[i][0] - arched[i - 1][0], arched[i][2] - arched[i - 1][2])); const total = len[len.length - 1];
+    const at = (d: number) => { let i = 1; while (i < len.length - 1 && len[i] < d) i++; const t = (d - len[i - 1]) / (len[i] - len[i - 1] || 1), a = arched[i - 1], b = arched[i]; return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: a[2] + (b[2] - a[2]) * t, sx: -(b[2] - a[2]) / (len[i] - len[i - 1] || 1), sz: (b[0] - a[0]) / (len[i] - len[i - 1] || 1) }; };
+    const river = ground.riverLevel(at(total / 2).x, at(total / 2).z), spring = river + .4, half = old.road.w / 2 + .3, span = total / 3, pier = 1.6, n = 22;
+    for (let k = 0; k < 3; k++) { const a = k * span + (k ? pier : .8), e = (k + 1) * span - (k < 2 ? pier : .8), crown = at((a + e) / 2).y - 1.75, low = (t: number) => spring + (crown - spring) * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2 * .985)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, p = at(a + (e - a) * t0), q = at(a + (e - a) * t1), P = (c: typeof p, u: number, y: number): V3 => [c.x + c.sx * u, y, c.z + c.sz * u], b0 = low(t0), b1 = low(t1);
+      for (const s of [-1, 1]) { const f: [V3, V3, V3, V3] = [P(p, s * half, b0), P(q, s * half, b1), P(q, s * half, q.y - .4), P(p, s * half, p.y - .4)], ring: [V3, V3, V3, V3] = [P(p, s * (half + .14), b0), P(q, s * (half + .14), b1), P(q, s * (half + .14), b1 + .55), P(p, s * (half + .14), b0 + .55)]; for (const [g, tone] of [[f, .82], [ring, 1]] as const) s > 0 ? concrete.quad(g[3], g[2], g[1], g[0], tone) : concrete.quad(g[0], g[1], g[2], g[3], tone); }
+      concrete.quad(P(p, half + .14, b0), P(q, half + .14, b1), P(q, -half - .14, b1), P(p, -half - .14, b0), .6); } }
+    for (const k of [1, 2]) { const c = at(k * span), yaw = Math.atan2(c.sz, -c.sx), bed = Math.min(ground.terrain(c.x, c.z), river) - 1; concrete.box(c.x, c.z, bed, c.y - .5, pier * 2, half * 2, yaw, .84); concrete.box(c.x, c.z, bed, spring + .5, pier * 2 + .9, half * 2 + 1.6, yaw, .74); }
+  }
   for (const [x, z, top, bed, yaw, w] of map.piers) {
+    if (arched.length && ground.road(x, z)?.road.id === OLD_BRIDGE) continue;
     const cap = top - (w > 3 ? 1.35 : .5); concrete.box(x, z, cap - .9, cap, 1.5, Math.max(w * .78, 1.4), yaw, .86);
     if (w > 6) for (const s of [-1, 1]) concrete.box(x + Math.cos(yaw) * s * w * .24, z - Math.sin(yaw) * s * w * .24, bed, cap - .9, 1.1, 1.3, yaw, .8); else concrete.box(x, z, bed, cap - .9, 1, Math.min(w * .5, 1.6), yaw, .8);
     concrete.box(x, z, bed, bed + 1.6, 2.4, Math.max(w * .8, 2), yaw, .7);

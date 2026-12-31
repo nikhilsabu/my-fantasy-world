@@ -17,7 +17,7 @@ export interface GeoRoad {
   n?: string; m?: string; r?: string;
   oneway?: 1; marks?: 1; tunnel?: 1; loose?: 1; ring?: 1;
 }
-export interface GeoLabel { kind: 'place' | 'junction' | 'bridge' | 'river'; name: string; ml?: string; x: number; y: number; z: number; big?: boolean; way?: string; length?: number }
+export interface GeoLabel { kind: 'place' | 'junction' | 'bridge' | 'river' | 'landmark'; name: string; ml?: string; x: number; y: number; z: number; big?: boolean; way?: string; length?: number }
 export interface GeoBridge { way: string; name: string | null; length: number; overRiver: boolean; clearance: number | null; x: number; y: number; z: number }
 interface Ring { half: number; cell: number; hole: number }
 export interface GeoMap {
@@ -30,7 +30,7 @@ export interface GeoMap {
 export interface Surface { v: Float32Array; stride: number; i: Uint32Array }
 export interface Geo { map: GeoMap; heights: Float32Array; rings: { ring: Ring; n: number; h: Float32Array }[]; corners: Surface; islands: Surface; water: Surface }
 
-async function unpack(url: string): Promise<ArrayBuffer> {
+export async function unpack(url: string): Promise<ArrayBuffer> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2);
@@ -62,8 +62,8 @@ export function assemble(map: GeoMap, terrain: ArrayBuffer, hills: ArrayBuffer, 
 }
 
 export const GEO_BASE = 'geo/muvattupuzha/';
-export async function loadGeo(progress: (done: number) => void): Promise<Geo> {
-  let n = 0; const tick = <T,>(p: Promise<T>) => p.then((v) => { progress(++n / 4); return v; });
+export async function loadGeo(done: () => void): Promise<Geo> {
+  const tick = <T,>(p: Promise<T>) => p.then((v) => { done(); return v; });
   const [map, terrain, hills, surfaces] = await Promise.all([
     tick(fetch(GEO_BASE + 'map.json').then((r) => { if (!r.ok) throw new Error(`map.json: ${r.status}`); return r.json() as Promise<GeoMap>; })),
     tick(unpack(GEO_BASE + 'terrain.bin')), tick(unpack(GEO_BASE + 'hills.bin')), tick(unpack(GEO_BASE + 'surfaces.bin')),

@@ -1,0 +1,67 @@
+{
+  "fields_with_mapped_crop": 6,
+  "footprints_trimmed_to_the_road": 129,
+  "grounds_replaced_by_a_building_of_ordinary_size": 15,
+  "places_given_an_estimated_building": {
+    "no room": 7,
+    "mosque": 12,
+    "already there": 3,
+    "school": 6,
+    "church": 6,
+    "hotel": 27,
+    "temple": 4,
+    "civic": 7,
+    "hospital": 4,
+    "hall": 3,
+    "shed": 1,
+    "market": 1,
+    "shops": 330
+  },
+  "grounds_given_an_estimated_building": 12,
+  "estimated_homes": 2914,
+  "buildings": {
+    "total": 5960,
+    "mapped": 2618,
+    "at_mapped_places": 428,
+    "estimated_homes": 2914
+  },
+  "floors_mapped": 130,
+  "on_steep_ground": 284,
+  "not_built": {
+    "too small": 1,
+    "on a road": 1,
+    "mapped as open ground": 8,
+    "compound with buildings inside": 5
+  },
+  "by_kind": {
+    "shops": 743,
+    "house": 4773,
+    "shed": 25,
+    "church": 33,
+    "hotel": 50,
+    "mosque": 22,
+    "school": 101,
+    "hospital": 23,
+    "civic": 101,
+    "temple": 21,
+    "station": 4,
+    "hall": 29,
+    "flats": 32,
+    "monument": 1,
+    "market": 2
+  },
+  "landmarks": 33,
+  "rubber_ha": 259,
+  "plants": {
+    "palm": 14779,
+    "areca": 1999,
+    "mango": 15181,
+    "jack": 17425,
+    "banyan": 667,
+    "rubber": 65784,
+    "bamboo": 565,
+    "banana": 1453,
+    "bush": 24098,
+    "flower": 2605
+  }
+}

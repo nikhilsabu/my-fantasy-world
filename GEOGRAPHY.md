@@ -45,6 +45,25 @@ Two bridges end in open ground because OpenStreetMap has no road beyond them: th
 
 To correct a road or a name, edit it on OpenStreetMap, fetch a new extract and rebuild. Default widths are in one table at the top of the road section in `build.py`.
 
+## Buildings, landmarks and plants
+
+`tools/geo/town.py` runs after `build.py`, in about 12 seconds. It writes `town.json`, `plants.bin` and `land.bin`, and a count of every decision in `tools/geo/town-report.json`.
+
+| | Basis |
+| --- | --- |
+| Outline and position of 2,618 buildings | OpenStreetMap. Outlines that overlap a road are trimmed |
+| 428 buildings at places mapped as a point or as grounds | The place is real, the building is estimated |
+| 2,914 homes on streets without mapped buildings | Estimated, and marked so in the data and on the card |
+| Floors | Mapped for 130 buildings, otherwise estimated |
+| Look of every building | Our own design for its type, not a likeness |
+| Shop names | OpenStreetMap. Names on private houses are left out |
+| Woods, farmland and rubber areas | Mapped where tagged. Otherwise estimated from land use, slope and distance to water |
+| Single trees and crops | Estimated, apart from 6 fields with a mapped crop |
+
+The landmarks are a separate list, `tools/geo/landmarks.json`: map id, type, name, description and, where one was used, the web page the text comes from. To add a landmark, add a line and rebuild.
+
+To change the estimates, edit `ESTIMATED_HOMES`, `TREES` and `BUSHES` at the top of `town.py` and rebuild. To replace an estimated home by the real one, draw the building on OpenStreetMap, fetch a new extract and rebuild.
+
 ## Against the map
 
 The model from above, with the raw OpenStreetMap lines drawn over it in red. The method is independent of the build: `tools/geo/check.py` shares no code with it.
@@ -57,8 +76,10 @@ The model from above, with the raw OpenStreetMap lines drawn over it in red. The
 pip install numpy scipy shapely pyproj tifffile imagecodecs pillow mapbox_earcut
 python tools/geo/fetch.py                 # height tiles; pass a new .osm file to update the map
 python tools/geo/build.py
+python tools/geo/town.py                  # buildings, landmarks and plants
 python tools/geo/check.py                 # compares the model with the raw map
-npm test                                  # includes tests/geography.test.ts
+npm test                                  # includes tests/geography.test.ts and tests/town.test.ts
 npm run build && npm run verify:geo       # uses the page in Chromium (needs Playwright)
-node scripts/geo-shots.mjs                # takes the pictures
+node scripts/geo-shots.mjs                # pictures of the geography
+node scripts/town-shots.mjs               # pictures of the town (needs npm run preview -- --port 4173)
 ```

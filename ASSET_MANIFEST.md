@@ -69,8 +69,10 @@ The colour of paint, plaster and tiles comes from the game. The photograph gives
 
 | Data | Source | Licence |
 | --- | --- | --- |
-| Roads, rivers, bridges, land use, names | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived files are offered under the same licence |
+| Roads, rivers, bridges, buildings, landmarks, land use, names | © OpenStreetMap contributors | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived files are offered under the same licence |
 | Heights | Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA | Free use with attribution |
+
+The models of buildings, trees and crops on this page are generated in code by `src/geo`. They use no outside models or photographs.
 
 The page shows both credits. Keep them visible. Full notices: `public/geo/muvattupuzha/SOURCES.txt`.
 

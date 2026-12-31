@@ -1,0 +1,207 @@
+[
+ {
+  "osm": "w138781594",
+  "kind": "worship",
+  "name": "Holy Magi Forane Church",
+  "text": "Syro-Malabar Catholic church on the south side of the town. The first chapel here dates from 1820. The present church is in the Gothic Revival style.",
+  "source": "https://en.wikipedia.org/wiki/Holy_Magi_Syro-Malabar_Forane_Church,_Muvattupuzha"
+ },
+ {
+  "osm": "w788905095",
+  "kind": "worship",
+  "name": "St. Joseph's Cathedral, Vazhappilly",
+  "text": "Cathedral at Vazhappilly, blessed on 26 January 2012.",
+  "source": "https://kcbc.co.in/KCBC/DioceseDetails/29"
+ },
+ {
+  "osm": "w798389179",
+  "kind": "worship",
+  "name": "Velloorkunnam Mahadeva Temple",
+  "text": "Hindu temple to Shiva beside Velloorkunnam, close to the town bridges."
+ },
+ {
+  "osm": "w797085406",
+  "kind": "worship",
+  "name": "Puzhakkarakavu Devi Temple",
+  "text": "Temple on the river bank where the rivers of the town meet.",
+  "source": "https://en.wikipedia.org/wiki/Places_of_worship_in_Muvattupuzha"
+ },
+ {
+  "osm": "w798611139",
+  "kind": "worship",
+  "name": "Muvattupuzhakkavu Bhagavathy Temple",
+  "text": "Hindu temple to the goddess Bhagavathy, east of the town centre."
+ },
+ {
+  "osm": "w797073743",
+  "kind": "worship",
+  "name": "Sree Kumara Bhajana Devaswom Temple",
+  "text": "Hindu temple on a small hill west of the river.",
+  "source": "https://en.wikipedia.org/wiki/Places_of_worship_in_Muvattupuzha"
+ },
+ {
+  "osm": "w798835215",
+  "kind": "worship",
+  "name": "Narasimha Swami Temple",
+  "text": "Hindu temple on the south bank, with its own pond and auditorium."
+ },
+ {
+  "osm": "n7461797458",
+  "kind": "worship",
+  "name": "Central Mahal Juma Masjid",
+  "text": "Friday mosque in the Kavumkara market quarter."
+ },
+ {
+  "osm": "w800227779",
+  "kind": "worship",
+  "name": "130 Junction Mosque",
+  "text": "Mosque at 130 Junction on the southern approach to the town."
+ },
+ {
+  "osm": "w798835217",
+  "kind": "worship",
+  "name": "Perumattom Juma Masjid",
+  "text": "Friday mosque at Perumattom, on the road to the east."
+ },
+ {
+  "osm": "w954631817",
+  "kind": "worship",
+  "name": "St. Mary's Jacobite Syrian Cathedral, Karakkunnam",
+  "text": "Jacobite Syrian cathedral at Karakkunnam."
+ },
+ {
+  "osm": "w718100075",
+  "kind": "worship",
+  "name": "Orthodox Bishop's House",
+  "text": "House of the bishop of the Malankara Orthodox Church."
+ },
+ {
+  "osm": "w801342073",
+  "kind": "transport",
+  "name": "KSRTC Bus Stand",
+  "text": "State bus station on the south side of the town."
+ },
+ {
+  "osm": "w798389182",
+  "kind": "transport",
+  "name": "Private Bus Stand",
+  "text": "Terminal for private buses, south of the river."
+ },
+ {
+  "osm": "w799486981",
+  "kind": "transport",
+  "name": "Kavumkara Market Bus Stand",
+  "text": "Bus stand beside the Kavumkara market."
+ },
+ {
+  "osm": "w798455487",
+  "kind": "civic",
+  "name": "K M George Memorial Municipal Town Hall",
+  "text": "Municipal town hall beside Nehru Circle."
+ },
+ {
+  "osm": "n2885387874",
+  "kind": "civic",
+  "name": "Municipal Office",
+  "text": "Office of the Muvattupuzha municipality."
+ },
+ {
+  "osm": "n2885387875",
+  "kind": "civic",
+  "name": "Municipal Court",
+  "text": "Court of the town."
+ },
+ {
+  "osm": "w882218845",
+  "kind": "civic",
+  "name": "Head Post Office",
+  "text": "Main post office of the town."
+ },
+ {
+  "osm": "w1070260236",
+  "kind": "civic",
+  "name": "Police Station",
+  "text": "Muvattupuzha police station."
+ },
+ {
+  "osm": "n7362420202",
+  "kind": "civic",
+  "name": "Nehru Circle and statue",
+  "text": "The central junction of the town, with a statue of Jawaharlal Nehru on its island. The figure in the model is a plain stand-in."
+ },
+ {
+  "osm": "w797643593",
+  "kind": "care",
+  "name": "Government General Hospital",
+  "text": "Public hospital on the south side of the town."
+ },
+ {
+  "osm": "w396732521",
+  "kind": "care",
+  "name": "Nirmala Medical Centre",
+  "text": "Hospital south of the river."
+ },
+ {
+  "osm": "w796894553",
+  "kind": "learning",
+  "name": "Nirmala College",
+  "text": "College on the hill south-east of the town."
+ },
+ {
+  "osm": "w838538330",
+  "kind": "learning",
+  "name": "Nirmala Higher Secondary School",
+  "text": "School beside Holy Magi Forane Church. Four floors, as mapped."
+ },
+ {
+  "osm": "w798237204",
+  "kind": "learning",
+  "name": "Annoor Dental College",
+  "text": "Dental college at Perumattom."
+ },
+ {
+  "osm": "w689163666",
+  "kind": "trade",
+  "name": "Grand Centre Mall",
+  "text": "Shopping centre with four floors, as mapped."
+ },
+ {
+  "osm": "w673004675",
+  "kind": "trade",
+  "name": "Latha Theater",
+  "text": "Cinema on the south side of the town."
+ },
+ {
+  "osm": "w798317761",
+  "kind": "trade",
+  "name": "Kavumkara Vegetable Market",
+  "text": "The vegetable market of Kavumkara."
+ },
+ {
+  "osm": "w798389177",
+  "kind": "trade",
+  "name": "Municipal Fish Market",
+  "text": "Fish market beside the river."
+ },
+ {
+  "osm": "w856784843",
+  "kind": "open",
+  "name": "Municipality Children's Park",
+  "text": "The Nehru Park area on the river bank beside Nehru Circle.",
+  "building": false
+ },
+ {
+  "osm": "w288154610",
+  "kind": "open",
+  "name": "Dream Land Municipal Park",
+  "text": "Municipal park on the river bank.",
+  "building": false
+ },
+ {
+  "osm": "w837513239",
+  "kind": "open",
+  "name": "Municipal Stadium",
+  "text": "Sports ground of the municipality.",
+  "building": false
+ }
+]
